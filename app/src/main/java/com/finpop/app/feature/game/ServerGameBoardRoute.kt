@@ -89,7 +89,7 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
                 verticalArrangement = Arrangement.Center) {
                 if (ui.busy) CircularProgressIndicator()
                 Text(if (ui.recovering) "진행 중인 대결을 복원하고 있습니다." else "AI 대결을 불러오고 있습니다.")
-                TextButton(onClick = onExit) { Text("로그인 화면으로") }
+                TextButton(onClick = onExit) { Text("대기방으로") }
             }
         }
     } else {
@@ -186,7 +186,7 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
                 Text("퀴즈·황금열쇠 선택의 남은 시간과 진행 상태를 저장했습니다. 나중에 재개하면 이어서 진행합니다.")
                 TextButton(enabled = canControl, onClick = { confirmAbandon = true }) { Text("대결 포기") }
                 if (onLogout != null) TextButton(enabled = canControl, onClick = onLogout) { Text("로그아웃") }
-                TextButton(enabled = canControl, onClick = onExit) { Text("로그인 화면으로") }
+                TextButton(enabled = canControl, onClick = onExit) { Text("대기방으로") }
             } },
             confirmButton = { TextButton(enabled = canControl, onClick = { showMenu = false; store.resumeGame() }) { Text("대결 재개") } })
     }
@@ -194,7 +194,7 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
         AlertDialog(onDismissRequest = {}, title = { Text("대결을 포기했습니다") },
             text = { Text("이 대결의 보상과 완료 횟수는 지급되지 않습니다.") },
             confirmButton = { TextButton(enabled = canControl, onClick = store::startNewGame) { Text("새 대결") } },
-            dismissButton = { TextButton(enabled = canControl, onClick = onExit) { Text("로그인 화면으로") } })
+            dismissButton = { TextButton(enabled = canControl, onClick = onExit) { Text("대기방으로") } })
     }
     if (showMenu && game?.status != "PAUSED" && !confirmAbandon) {
         AlertDialog(onDismissRequest = { showMenu = false }, title = { Text("대결 메뉴") },
@@ -230,6 +230,6 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
             confirmButton = { TextButton(enabled = !ui.busy, onClick = store::retry) {
                 Text(if (ui.pending != null) "같은 요청 재시도" else "상태 확인 후 재시도")
             } },
-            dismissButton = { TextButton(onClick = onExit) { Text("로그인 화면으로") } })
+            dismissButton = { TextButton(onClick = onExit) { Text("대기방으로") } })
     }
 }

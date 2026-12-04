@@ -451,7 +451,8 @@ class GameSessionStore(
             return
         }
         if (game.currentPlayerId == "P1") {
-            if (game.phase == "TURN_REVIEW" && current.finishAfterPurchase) finishUserResult()
+            if (game.phase == "TURN_REVIEW" && (current.finishAfterPurchase ||
+                (game.isOwnTileArrival() && !current.recovering && !current.rolling && current.animatedPosition == null))) finishUserResult()
             return
         }
         if (game.currentPlayerId != "P2") return

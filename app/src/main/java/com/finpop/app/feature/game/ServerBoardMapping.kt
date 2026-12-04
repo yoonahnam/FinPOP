@@ -49,3 +49,12 @@ internal fun abilityRewardText(events: List<com.finpop.app.data.game.remote.Serv
         }
         name + " +" + event.amount + "G"
     }
+
+/** 자기 소유 일반 칸은 판정할 퀴즈·이벤트가 없을 때 확인 없이 차례를 마칩니다. */
+internal fun ServerGame.isOwnTileArrival(): Boolean {
+    if (status != "ACTIVE" || phase != "TURN_REVIEW" || currentPlayerId != "P1" || currentTurnId == null ||
+        pendingQuiz != null || pendingPurchase != null || pendingEvent != null ||
+        lastQuizResult != null || lastEventResult != null) return false
+    val position = player("P1").position
+    return position !in setOf(0, 3, 7, 10) && tiles.any { it.tileId == position && it.ownerPlayerId == "P1" }
+}

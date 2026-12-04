@@ -124,7 +124,8 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
         }
         val initiativeOpen = !ui.recovering && game.status == "ACTIVE" && (game.phase == "INITIATIVE_PENDING" || ui.initiativeResult != null)
         val goldenState = ui.goldenKeyUiState(goldenNow)
-        val hasPopup = goldenState != null || initiativeOpen || card != null || aiResult != null || ui.error != null || showMenu
+        val islandStage = ui.islandPopupStage()
+        val hasPopup = islandStage != null || goldenState != null || initiativeOpen || card != null || aiResult != null || ui.error != null || showMenu
         MainGameBoardScreen(
             state = game.toFinalBoardState(ui).copy(canRollDice = game.toFinalBoardState(ui).canRollDice && !hasPopup),
             onMenuClick = { showMenu = true },
@@ -132,8 +133,27 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
             onRollDice = { store.roll() },
             onTileClick = { if (!hasPopup) onMessage("칸 상세 화면은 연결 준비 중입니다.") },
             onPurchaseAnimationFinished = store::purchaseAnimationFinished,
-            blurBoard = initiativeOpen || ((card != null || aiResult != null) && !collapsed),
+            blurBoard = islandStage != null || initiativeOpen || ((card != null || aiResult != null) && !collapsed),
             overlay = {
+                if (islandStage != null && ui.error == null && !showMenu && !confirmAbandon) {
+                    val enabled = !ui.busy && ui.foreground && ui.pending == null
+                    val resting = islandStage == IslandPopupStage.Rest
+                    val willRest = game.player("P1").islandWaitTurns > 0
+                    val confirm = {
+                        if (enabled) {
+                            if (resting) store.skipIsland() else store.finishUserResult()
+                        }
+                    }
+                    SpecialTilePopup(SpecialTileEvent.Island, onConfirm = confirm, onClose = {},
+                        enabled = enabled, dismissible = false,
+                        islandStatus = if (resting || willRest) "1턴 대기" else "무인도 도착",
+                        islandDescription = when {
+                            resting -> "이번 차례는 이동 없이 1턴을 소비합니다."
+                            willRest -> "무인도에 도착했습니다. 현재 차례를 마치고 다음 내 차례에 1턴 쉽니다."
+                            else -> "무인도에 도착했습니다. 남은 차례가 없어 추가 휴식은 없습니다."
+                        },
+                        confirmLabel = if (resting) "휴식 확인하고 턴 넘기기" else "도착 확인하고 차례 마치기")
+                }
                 // 팀원 티켓 디자인에 서버 상태와 콜백을 전달합니다.
                 if (goldenState != null && ui.error == null && !showMenu) {
                     val actions = GameGoldenKeyActions(store::chooseGoldenTarget, store::acknowledgeGoldenEvent)
@@ -161,13 +181,7 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
             GameInitiativePopup(result = ui.initiativeResult, seconds = ui.initiativeSecondsRemaining,
                 enabled = !ui.busy && ui.foreground && ui.pending == null, onStart = store::enterBoard)
         }
-        if (game.phase == "TURN_READY" && game.currentPlayerId == "P1" &&
-            game.player("P1").islandWaitTurns > 0 && ui.error == null && game.status == "ACTIVE") {
-            AlertDialog(onDismissRequest = {}, title = { Text("무인도 대기") },
-                text = { Text("이번 차례는 이동하지 않고 1턴을 소비합니다.") },
-                confirmButton = { TextButton(enabled = !ui.busy, onClick = store::skipIsland) { Text("확인") } })
-        }
-        if (game.phase == "TURN_REVIEW" && game.currentPlayerId == "P1" && result == null && game.lastEventResult == null && ui.error == null && game.status == "ACTIVE") {
+        if (!waitingForMovement && !game.isOwnTileArrival() && islandStage == null && game.phase == "TURN_REVIEW" && game.currentPlayerId == "P1" && result == null && game.lastEventResult == null && ui.error == null && game.status == "ACTIVE") {
             AlertDialog(onDismissRequest = {}, title = { Text("이동 완료") },
                 text = { Text("도착 칸 처리를 마쳤습니다. 차례를 종료하세요.") },
                 confirmButton = { TextButton(enabled = !ui.busy, onClick = store::finishUserResult) { Text("차례 종료") } })

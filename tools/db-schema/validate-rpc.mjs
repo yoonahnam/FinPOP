@@ -1,3 +1,4 @@
+import {validateResultRewards} from './result-reward-checks.mjs';
 import {validateCharacterAbilities} from './character-ability-checks.mjs';
 import {validateGoldenKeys} from './golden-key-checks.mjs';
 import {validateSessionControls} from './session-control-checks.mjs';
@@ -221,6 +222,7 @@ await validateBasicImport({db,test});
 await validateSessionControls({db,test,rpc,fixedDice,ids});
 await validateGoldenKeys({db,test,rpc,fixedDice,ids,role});
 await validateCharacterAbilities({db,test,rpc,fixedDice,ids,role});
+await validateResultRewards({db,test,rpc,ids,role});
 const report={engine:"PGlite 0.5.16",passed:results.filter(r=>r.passed).length,failed:results.filter(r=>!r.passed).length,results};
 await writeFile(new URL("./results.json",import.meta.url),JSON.stringify(report,null,2));
 console.log(JSON.stringify(report,null,2));

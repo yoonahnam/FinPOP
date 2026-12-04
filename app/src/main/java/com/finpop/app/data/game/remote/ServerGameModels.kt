@@ -15,6 +15,9 @@ data class ServerGame(
     val quizStage: Int = 1,
     val abilityRulesVersion: String? = null,
     val abilityEvents: List<ServerAbilityReward> = emptyList(),
+    val result: ServerGameResult? = null,
+    val rewardGranted: Boolean = false,
+    val completedCountIncremented: Boolean = false,
     val currentPlayerId: String? = null,
     val currentTurnId: String? = null,
     val players: List<ServerPlayer>,
@@ -144,3 +147,19 @@ data class ServerAbilityReward(
     val eventId: String, val playerId: String, val characterId: String, val characterLevel: Int,
     val abilityId: String, val triggerKind: String, val triggerId: String, val amount: Int,
 )
+
+/** 서버가 한 번만 확정한 결과·보상입니다. 화면에서는 재계산하지 않습니다. */
+@Serializable
+data class ServerGameResult(
+    val gameId: String, val status: String, val winnerPlayerId: String? = null,
+    val myResult: String, val players: List<ServerResultPlayer>, val reward: ServerResultReward,
+    val account: ServerResultAccount, val newlyUnlockedCharacters: List<String> = emptyList(),
+    val finishedAt: String, val rewardRulesVersion: String,
+)
+@Serializable
+data class ServerResultPlayer(val playerId: String, val gameGold: Long, val ownedTileValue: Long, val totalAssets: Long)
+@Serializable
+data class ServerResultReward(val pointsGranted: Int, val goldGranted: Long, val goldStatus: String)
+@Serializable
+data class ServerResultAccount(val totalPoints: Int, val userLevel: Int, val walletGold: Long,
+    val completedGameCount: Int, val nextQuizStage: Int)

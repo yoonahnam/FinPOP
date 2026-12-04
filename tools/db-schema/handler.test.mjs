@@ -184,3 +184,18 @@ for(const [path,operation,extra] of [
   assert.equal(r.status,400);assert.equal(f.calls.length,0);
  });
 }
+
+test('결과 조회는 빈 본문으로 인증된 읽기 전용 RPC 호출',async()=>{
+ const f=fixture();const r=await f.handler(request('/v1/games/'+gid+'/result',{}, {'Idempotency-Key':''}));
+ assert.equal(r.status,200);const rpc=JSON.parse(f.calls[1].options.body);
+ assert.equal(rpc.p_operation,'result');assert.equal(rpc.p_request_key,null);assert.deepEqual(rpc.p_body,{});assert.equal(rpc.p_user_id,uid);
+});
+test('결과 조회에 보상·계정·버전 위조 필드 차단',async()=>{
+ for(const body of [{goldGranted:9999},{userId:uid},{expectedVersion:1},{winnerPlayerId:'P1'}]) {
+  const f=fixture();const r=await f.handler(request('/v1/games/'+gid+'/result',body));assert.equal(r.status,400);assert.equal(f.calls.length,0);
+ }
+});
+test('결과 조회는 명세의 POST만 허용',async()=>{
+ const f=fixture();const r=await f.handler(new Request('https://local/v1/games/'+gid+'/result',{headers:{Authorization:'Bearer test'}}));
+ assert.equal(r.status,405);assert.equal(f.calls.length,0);
+});

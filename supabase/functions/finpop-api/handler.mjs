@@ -15,12 +15,12 @@ export function createHandler({url, publicKey, serviceKey, fetcher=fetch, uuid=(
       if(request.method==="GET" && pathname==="/v1/game-config") operation="config";
       else if(request.method==="POST" && pathname==="/v1/games") operation="create";
       else{
-        const match=pathname.match(/^\/v1\/games\/([^/]+)(?:\/(initiative|rolls|ai\/rolls|quiz-answers|quiz-timeouts|ai\/quiz-answers|purchases|ai\/purchases|turn-completions|ai\/turn-completions|island-skips|ai\/island-skips|pause|resume|abandon|event-decisions|event-timeouts|ai\/event-decisions))?$/);
+        const match=pathname.match(/^\/v1\/games\/([^/]+)(?:\/(result|initiative|rolls|ai\/rolls|quiz-answers|quiz-timeouts|ai\/quiz-answers|purchases|ai\/purchases|turn-completions|ai\/turn-completions|island-skips|ai\/island-skips|pause|resume|abandon|event-decisions|event-timeouts|ai\/event-decisions))?$/);
         if(!match) return error(404,"RESOURCE_NOT_FOUND","요청한 API를 찾을 수 없습니다.");
         gameId=match[1];
         if(!UUID.test(gameId)) return error(400,"INVALID_REQUEST","gameId는 UUID여야 합니다.");
         if(request.method==="GET" && !match[2]) operation="get";
-        else if(request.method==="POST" && match[2]) operation=({"event-decisions":"event-decision","event-timeouts":"event-timeout","ai/event-decisions":"ai-event-decision","pause":"pause","resume":"resume","abandon":"abandon","initiative":"initiative","rolls":"roll","ai/rolls":"ai-roll","quiz-answers":"answer","quiz-timeouts":"quiz-timeout","ai/quiz-answers":"ai-answer","purchases":"purchase","ai/purchases":"ai-purchase","turn-completions":"complete-turn","ai/turn-completions":"ai-complete-turn","island-skips":"island-skip","ai/island-skips":"ai-island-skip"})[match[2]];
+        else if(request.method==="POST" && match[2]) operation=({"result":"result","event-decisions":"event-decision","event-timeouts":"event-timeout","ai/event-decisions":"ai-event-decision","pause":"pause","resume":"resume","abandon":"abandon","initiative":"initiative","rolls":"roll","ai/rolls":"ai-roll","quiz-answers":"answer","quiz-timeouts":"quiz-timeout","ai/quiz-answers":"ai-answer","purchases":"purchase","ai/purchases":"ai-purchase","turn-completions":"complete-turn","ai/turn-completions":"ai-complete-turn","island-skips":"island-skip","ai/island-skips":"ai-island-skip"})[match[2]];
         else return error(405,"METHOD_NOT_ALLOWED","지원하지 않는 메서드입니다.");
       }
       const authorization=request.headers.get("Authorization");
@@ -29,7 +29,7 @@ export function createHandler({url, publicKey, serviceKey, fetcher=fetch, uuid=(
       let body={},key=null;
       if(request.method==="POST"){
         key=request.headers.get("Idempotency-Key");
-        if(!key || !UUID.test(key)) return error(400,"INVALID_REQUEST","Idempotency-Key UUID가 필요합니다.");
+        if(operation!=="result" && (!key || !UUID.test(key))) return error(400,"INVALID_REQUEST","Idempotency-Key UUID가 필요합니다.");
         if(!(request.headers.get("Content-Type")??"").toLowerCase().startsWith("application/json"))
           return error(400,"INVALID_REQUEST","application/json 요청이 필요합니다.");
         // Content-Length가 없거나 거짓인 경우에도 읽는 바이트 수를 제한합니다.
@@ -50,7 +50,7 @@ export function createHandler({url, publicKey, serviceKey, fetcher=fetch, uuid=(
         const quizOperation=["answer","quiz-timeout","ai-answer"].includes(operation);
         const turnOperation=["complete-turn","ai-complete-turn","island-skip","ai-island-skip"].includes(operation);
         const eventOperation=["event-decision","event-timeout","ai-event-decision"].includes(operation);
-        const allowed=eventOperation?["expectedVersion","eventInstanceId",...(operation==="event-decision"?["targetTileId"]:[])]:turnOperation?["expectedVersion","turnId"]:
+        const allowed=operation==="result"?[]:eventOperation?["expectedVersion","eventInstanceId",...(operation==="event-decision"?["targetTileId"]:[])]:turnOperation?["expectedVersion","turnId"]:
           operation==="purchase"?["expectedVersion","tileId","action"]:
           operation==="ai-purchase"?["expectedVersion","tileId"]:operation==="create"?["mode","characterId"]:
           quizOperation?["expectedVersion","attemptId",...(operation==="answer"?["choiceId"]:[])]:["expectedVersion"];
@@ -60,7 +60,7 @@ export function createHandler({url, publicKey, serviceKey, fetcher=fetch, uuid=(
         if(operation==="create"){
           if(body.mode!=="AI" || typeof body.characterId!=="string" || !body.characterId)
             return error(400,"INVALID_REQUEST","AI 모드와 characterId가 필요합니다.");
-        }else if(!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0)
+        }else if(operation!=="result" && (!Number.isSafeInteger(body.expectedVersion)||body.expectedVersion<0))
           return error(400,"INVALID_REQUEST","expectedVersion은 0 이상의 정수여야 합니다.");
       }
       if(["event-decision","event-timeout","ai-event-decision"].includes(operation)) {
@@ -89,6 +89,7 @@ export function createHandler({url, publicKey, serviceKey, fetcher=fetch, uuid=(
       if(!auth.ok) return error(503,"AUTH_UNAVAILABLE","인증 서버에 연결할 수 없습니다.");
       const user=await auth.json();
       if(!user?.id || !UUID.test(user.id)) return error(401,"AUTH_REQUIRED","사용자 인증을 확인할 수 없습니다.");
+      if(operation==="result") key=null;
       const rpc=await fetcher(base+"/rest/v1/rpc/finpop_game_action",{
         method:"POST",headers:{
           apikey:serviceKey,

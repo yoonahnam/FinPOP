@@ -60,7 +60,10 @@ private fun thumbnail(context: Context, uri: Uri): String {
     }
     val bytes = ByteArrayOutputStream()
     check(bitmap.compress(Bitmap.CompressFormat.JPEG, 90, bytes))
-    return PHOTO + Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+    val jpeg = bytes.toByteArray()
+    // 보내기 전에 실제로 열리는 이미지인지 한 번 더 확인 (서버는 JPEG 구조를 검사)
+    checkNotNull(BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)) { "INVALID_AVATAR" }
+    return PHOTO + Base64.encodeToString(jpeg, Base64.NO_WRAP)
 }
 
 @Composable

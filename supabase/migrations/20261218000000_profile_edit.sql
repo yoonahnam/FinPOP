@@ -50,7 +50,13 @@ begin
     exception when others then
       raise exception 'INVALID_AVATAR';
     end;
-    if length(v_bytes) < 4 or substr(v_bytes, 1, 2) <> '\xffd8'::bytea then
+    -- JPEG 구조 검사: 시작(SOI FFD8FF)·끝(EOI FFD9) 표시, 이미지 크기 정보(SOF), 이미지 데이터 시작(SOS)이 모두 있어야 한다.
+    -- (PostgreSQL에서 이미지를 직접 디코딩할 수는 없어서, 앱이 기기에서 다시 인코딩한 JPEG만 보내고 서버는 구조를 검사한다)
+    if length(v_bytes) < 125
+       or substr(v_bytes, 1, 3) <> '\xffd8ff'::bytea
+       or substr(v_bytes, length(v_bytes) - 1, 2) <> '\xffd9'::bytea
+       or position('\xffda'::bytea in v_bytes) = 0
+       or (position('\xffc0'::bytea in v_bytes) = 0 and position('\xffc2'::bytea in v_bytes) = 0) then
       raise exception 'INVALID_AVATAR';
     end if;
   end if;

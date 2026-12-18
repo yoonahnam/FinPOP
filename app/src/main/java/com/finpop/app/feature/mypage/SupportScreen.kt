@@ -15,15 +15,16 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.finpop.app.core.network.SupabaseProvider
+import com.finpop.app.data.support.InquiryRepository
+import com.finpop.app.data.support.inquiryError
 import com.finpop.app.ui.FinPopColors as C
+import com.finpop.app.ui.component.TicketDialog
+import com.finpop.app.ui.component.TicketMessage
+import com.finpop.app.ui.component.TicketAction
 import com.finpop.app.ui.component.MainAppBar
-import io.github.jan.supabase.postgrest.postgrest
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 private val subjects = listOf("기능·콘텐츠 건의", "버그 및 오류 제보", "게임 룰·밸런스", "기타 문의")
 private val corner = RoundedCornerShape(8.dp)
@@ -34,6 +35,8 @@ internal fun SupportRoute(onBack: () -> Unit) {
     var title by rememberSaveable { mutableStateOf("") }
     var body by rememberSaveable { mutableStateOf("") }
     var requestId by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
+    var requestContent by rememberSaveable { mutableStateOf<String?>(null) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
     var sending by remember { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
     var sent by rememberSaveable { mutableStateOf(false) }
@@ -41,8 +44,8 @@ internal fun SupportRoute(onBack: () -> Unit) {
     val focus = LocalFocusManager.current
     fun edited() {
         if (failed) {
-            requestId = UUID.randomUUID().toString()
             failed = false
+            error = null
         }
     }
     val valid = title.isNotBlank() && body.isNotBlank()
@@ -101,24 +104,27 @@ internal fun SupportRoute(onBack: () -> Unit) {
                 Text("문의는 로그인한 계정으로 접수돼요. 비밀번호나 계좌번호 등 민감한 정보는 적지 마세요.",
                     color = C.Muted, fontSize = 14.sp)
             }
-            if (failed) Text("접수를 확인하지 못했어요. 작성한 내용을 유지했으니 다시 시도해 주세요.",
+            if (failed) Text(error ?: "접수를 확인하지 못했어요. 다시 시도해 주세요.",
                 color = MaterialTheme.colorScheme.error)
             Button(enabled = valid && !sending && !sent, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
                 shape = corner, onClick = {
                     focus.clearFocus()
+                    if (sending || sent) return@Button
+                    val submittedCategory = category
+                    val submittedTitle = title.trim()
+                    val submittedBody = body.trim()
+                    val fingerprint = listOf(submittedCategory, submittedTitle, submittedBody).joinToString("\u0000")
+                    if (requestContent != null && requestContent != fingerprint) requestId = UUID.randomUUID().toString()
+                    requestContent = fingerprint
+                    val submittedId = requestId
                     sending = true
                     scope.launch {
                         try {
-                            SupabaseProvider.client.postgrest.rpc("submit_finpop_inquiry", buildJsonObject {
-                                put("p_request_id", requestId)
-                                put("p_category", category)
-                                put("p_title", title.trim())
-                                put("p_body", body.trim())
-                            })
+                            InquiryRepository.submit(submittedId, submittedCategory, submittedTitle, submittedBody)
                             failed = false
                             sent = true
                         } catch (e: CancellationException) { throw e }
-                        catch (_: Exception) { failed = true }
+                        catch (e: Exception) { failed = true; error = inquiryError(e.message.orEmpty()) }
                         finally { sending = false }
                     }
                 }) {
@@ -127,7 +133,10 @@ internal fun SupportRoute(onBack: () -> Unit) {
             }
         }
     }
-    if (sent) AlertDialog(onDismissRequest = onBack, title = { Text("문의가 접수됐어요") },
-        text = { Text("소중한 의견을 보내 주셔서 감사합니다.") },
-        confirmButton = { TextButton(onClick = onBack) { Text("마이페이지로 돌아가기") } })
+    if (sent) TicketDialog("문의 접수 완료", onClose = onBack) {
+        Text("문의가 접수됐어요", color = C.DeepBlue,
+            fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+        TicketMessage("소중한 의견을 보내 주셔서 감사합니다.")
+        TicketAction("마이페이지로 돌아가기", onBack, primary = true)
+    }
 }

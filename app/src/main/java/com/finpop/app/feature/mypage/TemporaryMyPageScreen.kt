@@ -55,8 +55,12 @@ fun TemporaryMyPageRoute(
         error = null
         try {
             val me = UserRepository.getMyProfile()
-            avatar = profileAvatar(context, me.id)
+            avatar = profileAvatar(context, me.id) // 기기 캐시로 먼저 표시
             profile = me
+            // 서버에 저장된 프로필로 갱신 (실패해도 캐시로 계속 표시)
+            try {
+                avatar = UserRepository.getMyAvatar().also { cacheAvatar(context, me.id, it) }
+            } catch (e: CancellationException) { throw e } catch (_: Exception) { }
         }
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { error = "계정 정보를 불러오지 못했습니다." }

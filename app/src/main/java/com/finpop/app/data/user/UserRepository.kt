@@ -2,6 +2,9 @@ package com.finpop.app.data.user
 
 import com.finpop.app.core.network.SupabaseProvider
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.SerialName
@@ -23,16 +26,41 @@ data class OwnedCharacter(
     @SerialName("character_level") val level: Int,
 )
 
+@Serializable
+private data class SavedProfile(
+    val id: String,
+    val nickname: String,
+    @SerialName("total_points") val totalPoints: Int,
+    @SerialName("user_level") val userLevel: Int,
+    @SerialName("wallet_gold") val walletGold: Int,
+    @SerialName("selected_character_id") val selectedCharacterId: String? = null,
+    val avatar: String,
+)
+
+@Serializable
+private data class AvatarRow(val avatar: String)
+
 object UserRepository {
 
-    suspend fun updateNickname(userId: String, nickname: String): UserProfile {
-        val client = SupabaseProvider.client
-        check(client.auth.currentUserOrNull()?.id == userId)
-        return client.from("users").update({ set("nickname", nickname) }) {
-            filter { eq("id", userId) }
-            select(Columns.list("id", "nickname", "total_points", "user_level", "wallet_gold", "selected_character_id"))
-        }.decodeSingle<UserProfile>()
+    /**
+     * 닉네임·프로필 이미지 변경 (서버 함수 finpop_update_profile).
+     * 서버가 본인 행의 nickname, avatar 만 바꾸고 2~8자·이미지 형식을 검증한다.
+     * @return 변경된 프로필과 저장된 avatar 값
+     */
+    suspend fun updateProfile(nickname: String, avatar: String): Pair<UserProfile, String> {
+        val saved = SupabaseProvider.client.postgrest.rpc("finpop_update_profile", buildJsonObject {
+            put("p_nickname", nickname)
+            put("p_avatar", avatar)
+        }).decodeAs<SavedProfile>()
+        return UserProfile(
+            id = saved.id, nickname = saved.nickname, totalPoints = saved.totalPoints, userLevel = saved.userLevel,
+            walletGold = saved.walletGold, selectedCharacterId = saved.selectedCharacterId,
+        ) to saved.avatar
     }
+
+    /** 서버에 저장된 내 프로필 이미지. ("CHEESE" 등 기본 팝콘 이름 또는 "photo:..." 사진) */
+    suspend fun getMyAvatar(): String =
+        SupabaseProvider.client.postgrest.rpc("finpop_my_avatar").decodeAs<AvatarRow>().avatar
 
     suspend fun getOwnedCharacters(userId: String): List<OwnedCharacter> =
         SupabaseProvider.client.from("user_characters")

@@ -1,6 +1,11 @@
 package com.finpop.app.navigation
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.finpop.app.LocalGameAudio
+import android.util.Log
+import androidx.compose.ui.draw.drawWithContent
+import com.finpop.app.BuildConfig
 
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -27,6 +32,8 @@ import com.finpop.app.data.lobby.LobbyCharacter
 import com.finpop.app.data.lobby.LobbyRepository
 import com.finpop.app.feature.character.CharacterManagementRoute
 import com.finpop.app.feature.mypage.TemporaryMyPageRoute
+import com.finpop.app.feature.archive.QuizArchiveRoute
+import com.finpop.app.feature.mypage.SupportRoute
 import com.finpop.app.ui.component.MainTab
 import com.finpop.app.ui.component.MainBottomNavigationBar
 import androidx.compose.foundation.layout.Column
@@ -52,6 +59,8 @@ import com.finpop.app.ui.component.TicketDialog
 import com.finpop.app.ui.component.TicketMessage
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** 팀원 NavHost 구조에서 인증 세션과 서버 게임을 연결합니다. */
 @Composable
@@ -61,6 +70,21 @@ fun Navigation(
     splashSession: Int = 0,
 ) {
     val navController = rememberNavController()
+    val audio = LocalGameAudio.current
+    val currentEntry by navController.currentBackStackEntryAsState()
+    val inMatch = if (currentEntry?.destination?.route == "game-board") {
+        val session by gameStore.state.collectAsState()
+        session.game?.status in setOf("ACTIVE", "PAUSED")
+    } else false
+    LaunchedEffect(audio, inMatch) { audio.select(inMatch) }
+    if (BuildConfig.DEBUG) {
+        LaunchedEffect(navController) {
+            navController.currentBackStackEntryFlow.collect { entry ->
+                Log.d("FinPopStartup", "Destination: ${entry.destination.route}")
+            }
+        }
+    }
+    var profileEditorOpen by rememberSaveable { mutableStateOf(false) }
     var shownSplashSession by remember { mutableIntStateOf(0) }
     var selectedCharacter by rememberSaveable { mutableStateOf("CHEESE") }
     var startMode by rememberSaveable { mutableStateOf("resume") }
@@ -108,7 +132,9 @@ fun Navigation(
             var hasSession by remember { mutableStateOf<Boolean?>(null) }
             var splashFinished by remember { mutableStateOf(false) }
             LaunchedEffect(entry) {
-                hasSession = try { AuthRepository.hasSession() }
+                hasSession = try {
+                    withContext(Dispatchers.IO) { AuthRepository.hasSession() }
+                }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { false }
             }
@@ -120,7 +146,10 @@ fun Navigation(
                     }
                 }
             }
-            if (!splashFinished) SplashScreen(onEnter = { splashFinished = true })
+            if (BuildConfig.DEBUG) LaunchedEffect(splashFinished, hasSession) {
+                Log.d("FinPopStartup", "Intro finished=$splashFinished, session check finished=${hasSession != null}")
+            }
+            if (!splashFinished) SplashScreen(onEnter = { splashFinished = true }, modifier = startupTrace("intro"))
             else FinPopLoadingScreen("로그인 상태를 확인하고 있어요.")
         }
         composable("login") {
@@ -213,6 +242,9 @@ fun Navigation(
                 catch (_: Exception) { loadError = "대기방 정보를 불러오지 못했어요." }
                 finally { loading = false }
             }
+            if (BuildConfig.DEBUG) LaunchedEffect(loading, loadError) {
+                Log.d("FinPopStartup", "Lobby loading=$loading, error=${loadError != null}")
+            }
             MainTabLayout(MainTab.Board, ::selectTab) { LobbyScreen(
                 nickname = profile?.nickname.orEmpty(),
                 walletGold = profile?.walletGold,
@@ -237,14 +269,23 @@ fun Navigation(
         composable("mypage") {
             TemporaryMyPageRoute(
                 reloadKey = characterRevision,
+                editing = profileEditorOpen,
+                onEditingChange = { profileEditorOpen = it },
+                onProfileChanged = { characterRevision++ },
+                onOpenArchive = { navController.navigate("quiz-archive") { launchSingleTop = true } },
+                onOpenSupport = { navController.navigate("support") { launchSingleTop = true } },
                 onOpenCharacterManagement = {
                     navController.navigate("character-management") { launchSingleTop = true }
                 },
                 onTabSelected = ::selectTab,
-                onMessage = onMessage,
             )
         }
-        // 마이페이지의 관리방 버튼에서 이 경로로 이동합니다.
+        composable("quiz-archive") {
+            QuizArchiveRoute { navController.popBackStack() }
+        }
+        composable("support") {
+            SupportRoute { navController.popBackStack() }
+        }
         composable("character-management") {
             CharacterManagementRoute(
                 onBack = { navController.popBackStack() },
@@ -365,6 +406,8 @@ fun Navigation(
     LaunchedEffect(splashSession) {
         if (shownSplashSession != splashSession) {
             shownSplashSession = splashSession
+            // Returning from the system photo picker must preserve the profile draft.
+            if (profileEditorOpen && navController.currentDestination?.route == "mypage") return@LaunchedEffect
             navController.navigate("splash") {
                 popUpTo(navController.graph.id) { inclusive = true }
             }
@@ -377,7 +420,17 @@ fun Navigation(
 @Composable
 private fun MainTabLayout(selected: MainTab, onTabSelected: (MainTab) -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) { content() }
+        Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars).then(startupTrace(selected.name))) { content() }
         MainBottomNavigationBar(selected, onTabSelected, Modifier.navigationBarsPadding())
+    }
+}
+
+@Composable
+private fun startupTrace(screen: String): Modifier {
+    if (!BuildConfig.DEBUG) return Modifier
+    val drawn = remember(screen) { java.util.concurrent.atomic.AtomicBoolean() }
+    return Modifier.drawWithContent {
+        drawContent()
+        if (!drawn.getAndSet(true)) Log.d("FinPopStartup", "Drawn: $screen size=$size")
     }
 }

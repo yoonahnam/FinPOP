@@ -57,7 +57,7 @@ internal fun TerritorySeizurePopup(
         Text(if (returning) "내 영토 반납" else "상대 영토 강제 인수", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Black)
         Text(if (returning) "내 금융 거점 중 1곳을 선택하여 환급 없이 반납합니다." else "황금열쇠 찬스! 상대방이 소유한 금융 거점 중 1곳을 선택하여 무료로 내 소유로 전환합니다.",
             color = Muted, fontSize = 15.sp)
-        if (seconds != null) Text("남은 시간: ${seconds}초 · 시간 초과 시 서버 자동 선택", color = Muted, fontSize = 14.sp)
+        if (seconds != null) Text("남은 시간: ${seconds}초 · 시간이 지나면 자동 선택돼요", color = Muted, fontSize = 14.sp)
         if (pages.isEmpty()) {
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 110.dp)

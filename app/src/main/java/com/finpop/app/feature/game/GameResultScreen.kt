@@ -73,7 +73,7 @@ internal fun GameResultScreen(game: ServerGame, onLobby: () -> Unit, onBoard: ()
     BackHandler(onBack = onBoard)
     Surface(Modifier.fillMaxSize(), color = FinPopColors.Cream) {
         Column(Modifier.safeDrawingPadding()) {
-            MainAppBar("Game Result", onMenuClick = null, titleSize = 30.sp, iconSize = 32.dp, fitTitleToWidth = true)
+            MainAppBar("Game Result", onMenuClick = null)
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),

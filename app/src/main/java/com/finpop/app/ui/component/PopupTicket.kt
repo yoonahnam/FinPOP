@@ -59,6 +59,7 @@ internal fun TicketDialog(
     onClose: (() -> Unit)? = null,
     headerColor: Color = TicketBlue,
     dismissOnClickOutside: Boolean = false,
+    headerAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Dialog(
@@ -73,6 +74,7 @@ internal fun TicketDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(title, Modifier.weight(1f), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    headerAction?.invoke()
                     if (onClose != null) IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = "닫기" }) {
                         Box(Modifier.size(32.dp).background(FinPopColors.Cream, ActionCorner), contentAlignment = Alignment.Center) {
                             Text("×", color = TicketInk, fontSize = 25.sp)

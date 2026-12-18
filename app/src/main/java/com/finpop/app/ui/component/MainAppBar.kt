@@ -2,6 +2,8 @@ package com.finpop.app.ui.component
 
 import com.finpop.app.ui.FinPopColors
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -37,9 +39,11 @@ fun MainAppBar(
     title: String,
     onMenuClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    titleSize: TextUnit = 20.sp,
-    iconSize: Dp = 22.dp,
-    fitTitleToWidth: Boolean = false,
+    titleSize: TextUnit = 28.sp,
+    iconSize: Dp = 32.dp,
+    fitTitleToWidth: Boolean = true,
+    onBack: (() -> Unit)? = null,
+    backEnabled: Boolean = true,
     leadingIcon: @Composable () -> Unit = { MainChromeIcon("dice", FinPopColors.Blue, Modifier.size(iconSize)) },
 ) {
     val blue = FinPopColors.Blue
@@ -49,10 +53,14 @@ fun MainAppBar(
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().background(blue).heightIn(min = 87.dp)
             .padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(iconBoxSize).drawBehind {
+            val backButton = if (onBack == null) Modifier else Modifier
+                .semantics { contentDescription = "뒤로가기" }
+                .clickable(enabled = backEnabled, role = Role.Button, onClick = onBack)
+            Box(backButton.size(iconBoxSize).drawBehind {
                 drawRect(ink, Offset(2.dp.toPx(), 2.dp.toPx()))
             }.background(FinPopColors.Cream).border(1.5.dp, ink), contentAlignment = Alignment.Center) {
-                leadingIcon()
+                if (onBack == null) leadingIcon()
+                else MainChromeIcon("back", blue, Modifier.size(iconSize))
             }
             Spacer(Modifier.width(10.dp))
             if (fitTitleToWidth) {
@@ -94,6 +102,9 @@ internal fun MainChromeIcon(kind: String, tint: Color, modifier: Modifier = Modi
         scale(size.width / 24f, size.height / 24f, pivot = Offset.Zero) {
             val stroke = Stroke(1.8f)
             when (kind) {
+                "back" -> {
+                    drawPath(PathParser().parsePathString("M11 5L4 12L11 19M4 12H21").toPath(), tint, style = stroke)
+                }
                 "dice" -> {
                     drawRoundRect(tint, Offset(3f, 3f), Size(18f, 18f), CornerRadius(2f), style = stroke)
                     listOf(7f to 7f, 17f to 7f, 12f to 12f, 7f to 17f, 17f to 17f).forEach { (x, y) ->

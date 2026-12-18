@@ -70,7 +70,7 @@ interface NewsDataSource {
     suspend fun news(category: NewsCategory, query: String, page: Int, size: Int = PAGE_SIZE): NewsPage
     suspend fun marketIndicators(): MarketIndicators
 
-    companion object { const val PAGE_SIZE = 10 }
+    companion object { const val PAGE_SIZE = 5 }
 }
 
 /**
@@ -114,16 +114,16 @@ object NewsRepository : NewsDataSource {
             status = retried.first; body = retried.second
         }
         val envelope = try { json.parseToJsonElement(body).jsonObject }
-        catch (_: Exception) { throw NewsApiException("INVALID_SERVER_RESPONSE", "서버 응답을 확인하지 못했어요.") }
+        catch (_: Exception) { throw NewsApiException("INVALID_SERVER_RESPONSE", "뉴스를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") }
         if (status !in 200..299) {
             val error = envelope["error"] as? JsonObject
             throw NewsApiException(
                 error?.get("code")?.jsonPrimitive?.contentOrNull ?: "HTTP_$status",
-                error?.get("message")?.jsonPrimitive?.contentOrNull ?: "뉴스 서버에 연결하지 못했어요.",
+                error?.get("message")?.jsonPrimitive?.contentOrNull ?: "뉴스를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.",
             )
         }
         return envelope["data"] as? JsonObject
-            ?: throw NewsApiException("INVALID_SERVER_RESPONSE", "서버 응답을 확인하지 못했어요.")
+            ?: throw NewsApiException("INVALID_SERVER_RESPONSE", "뉴스를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")
     }
 
     private suspend fun request(url: String, token: String): Pair<Int, String> = withContext(Dispatchers.IO) {

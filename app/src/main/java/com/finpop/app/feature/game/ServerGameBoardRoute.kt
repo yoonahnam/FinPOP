@@ -11,7 +11,10 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.finpop.app.ui.FinPopColors
 import com.finpop.app.feature.quiz.*
 import com.finpop.app.ui.component.ErrorNoticePopup
 import com.finpop.app.ui.component.FinPopLoadingScreen
@@ -20,12 +23,30 @@ import com.finpop.app.ui.component.TicketDialog
 import com.finpop.app.ui.component.TicketMessage
 import kotlinx.coroutines.delay
 
+@Composable
+private fun ReceiptLine(label: String, gold: Int, change: Boolean = false, total: Boolean = false) {
+    val color = when {
+        change && gold < 0 -> Color(0xFFB91C1C)
+        change -> Color(0xFF047857)
+        total -> FinPopColors.DeepBlue
+        else -> FinPopColors.Ink
+    }
+    val amount = (if (change && gold > 0) "+%,d G" else "%,d G").format(java.util.Locale.KOREA, gold)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = if (total) FinPopColors.DeepBlue else FinPopColors.Muted,
+            fontWeight = if (total) FontWeight.Bold else FontWeight.Medium)
+        Text(amount, color = color, fontWeight = FontWeight.Bold,
+            style = if (total) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleMedium)
+    }
+}
+
 /** 팀원이 만든 보드와 티켓 팝업에 서버 상태·콜백만 연결합니다. */
 @Composable
 fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage: (String) -> Unit, onLogout: (() -> Unit)? = null,
     goldenKeyOverlay: (@Composable (GameGoldenKeyUiState, GameGoldenKeyActions) -> Unit)? = null,
     onNewGame: () -> Unit = { store.startNewGame() },
     onTabSelected: ((com.finpop.app.ui.component.MainTab) -> Unit)? = null) {
+    val audio = com.finpop.app.LocalGameAudio.current
     val lifecycle = (LocalContext.current as? LifecycleOwner)?.lifecycle
     DisposableEffect(store, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -140,8 +161,7 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
                 explanation = userResult.explanation, timedOut = userResult.resolution == "TIMEOUT",
                 purchaseAvailable = game.phase == "PURCHASE_PENDING",
                 purchasePrice = game.pendingPurchase?.price,
-                abilityText = abilityRewardText(userResult.abilityEvents),
-                settlementText = "서버 판정과 정산 결과를 잔액에 반영했습니다. 확인 후 차례를 마칩니다.")
+                abilityText = abilityRewardText(userResult.abilityEvents))
             else -> null
         }
         val initiativeOpen = !ui.recovering && game.status == "ACTIVE" && (game.phase == "INITIATIVE_PENDING" || ui.initiativeResult != null)
@@ -155,13 +175,13 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
             },
             onTabSelected = { tab ->
                 if (!hasPopup && tab != com.finpop.app.ui.component.MainTab.Board) {
-                    onTabSelected?.invoke(tab) ?: onMessage("해당 화면은 연결 준비 중입니다.")
+                    onTabSelected?.invoke(tab) ?: onMessage("해당 화면은 준비 중입니다.")
                 }
             },
-            onRollDice = { store.roll() },
-            onTileClick = { if (!hasPopup) onMessage("칸 상세 화면은 연결 준비 중입니다.") },
+            onRollDice = { audio.roll(); store.roll() },
+            onTileClick = { if (!hasPopup) onMessage("칸 상세 화면은 준비 중입니다.") },
             onPurchaseAnimationFinished = store::purchaseAnimationFinished,
-            blurBoard = ui.error != null || showMenu || game.status == "PAUSED" || startReward != null || showPayment || islandStage != null || initiativeOpen || ((card != null || aiResult != null) && !collapsed),
+            blurBoard = goldenState != null || ui.error != null || showMenu || game.status == "PAUSED" || startReward != null || showPayment || islandStage != null || initiativeOpen || ((card != null || aiResult != null) && !collapsed),
             overlay = {
                 if (islandStage != null && ui.startReward == null && ui.error == null && !showMenu && !confirmAbandon) {
                     val enabled = !ui.busy && ui.foreground && ui.pending == null
@@ -211,15 +231,18 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
             val territory = (if (paying) tile else aiTile)?.title
             val message = if (paying) "AI 뱅커의 영토에 도착해 통행료를 지불했어요."
                 else "AI 뱅커가 내 영토에 도착해 통행료를 받았어요."
-            val amount = "%,d G".format(payment.amount)
-            TicketDialog(if (paying) "통행료 지불" else "통행료 수령") {
-                TicketMessage(listOfNotNull(territory, message).joinToString("\n"))
-                Text(
-                    (if (paying) "−" else "+") + amount,
-                    color = if (paying) androidx.compose.ui.graphics.Color(0xFFB91C1C)
-                        else androidx.compose.ui.graphics.Color(0xFF047857),
-                    style = MaterialTheme.typography.headlineMedium,
-                )
+            val currentGold = game.player("P1").gameGold
+            val toll = if (paying) -payment.amount else payment.amount
+            val bonus = paymentResult.abilityEvents.filter { it.playerId == "P1" }.sumOf { it.amount }
+            val previousGold = currentGold - toll - bonus
+            val title = if (paying) "통행료 지불" else "통행료 수령"
+            TicketDialog(if (territory.isNullOrBlank()) title else "$title - $territory") {
+                TicketMessage(message)
+                ReceiptLine("이전 잔액", previousGold)
+                ReceiptLine(title, toll, change = true)
+                if (bonus != 0) ReceiptLine("캐릭터 보상", bonus, change = true)
+                HorizontalDivider(color = FinPopColors.Line)
+                ReceiptLine("현재 잔액", currentGold, total = true)
                 TicketAction("확인", { confirmedPayment = paymentResult.attemptId }, primary = true)
             }
         }
@@ -228,20 +251,20 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
                 delay(2000)
                 store.dismissStartReward()
             }
-            val recipient = if (startReward.playerId == "P1") "내 말이" else "AI가"
-            TicketDialog("출발칸 보상", onClose = store::dismissStartReward) {
-                TicketMessage("$recipient 출발칸에 도착하거나 통과했어요. +${startReward.amount}G")
-                TicketAction("확인", store::dismissStartReward, primary = true)
-            }
+            RewardTicket(
+                goldenKey = false, ai = startReward.playerId == "P2",
+                amount = startReward.amount, onConfirm = store::dismissStartReward,
+            )
         }
         if (initiativeOpen && ui.error == null) {
             GameInitiativePopup(result = ui.initiativeResult, seconds = ui.initiativeSecondsRemaining,
                 enabled = !ui.busy && ui.foreground && ui.pending == null, onStart = store::enterBoard)
         }
         if (ui.startReward == null && !waitingForMovement && !game.isOwnTileArrival() && islandStage == null && game.phase == "TURN_REVIEW" && game.currentPlayerId == "P1" && result == null && game.lastEventResult == null && ui.error == null && game.status == "ACTIVE") {
-            TicketDialog("이동 완료") {
-                TicketMessage("도착 칸 처리를 마쳤습니다. 차례를 종료하세요.")
-                TicketAction("차례 종료", store::finishUserResult, primary = true, enabled = !ui.busy)
+            if (ui.foreground && !ui.busy && ui.pending == null && !ui.finishAfterPurchase) {
+                LaunchedEffect(game.gameId, game.currentTurnId) {
+                    store.finishUserResult()
+                }
             }
         }
     }
@@ -249,11 +272,16 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
     if (game?.status == "PAUSED" && !confirmAbandon && ui.error == null) {
         val resume = { showMenu = false; store.resumeGame() }
         TicketDialog("대결 일시정지", onClose = resume.takeIf { canControl }) {
-            TicketMessage("퀴즈·황금열쇠 선택의 남은 시간과 진행 상태를 저장했습니다. 나중에 재개하면 이어서 진행합니다.")
-            TicketAction("대결 포기", { confirmAbandon = true }, enabled = canControl, danger = true, symbol = "⚑")
-            if (onLogout != null) TicketAction("로그아웃", onLogout, enabled = canControl, symbol = "↪")
-            TicketAction("대기방으로", onExit, enabled = canControl, symbol = "→")
-            TicketAction("대결 재개", resume, primary = true, enabled = canControl)
+            SoundAndRules()
+            Text("상단의 ×를 누르면 대결이 재개돼요.", color = FinPopColors.Muted,
+                style = MaterialTheme.typography.bodySmall)
+            MatchMenuActions(
+                showLogout = onLogout != null,
+                onLogout = onLogout,
+                onAbandon = { confirmAbandon = true },
+                onLobby = onExit,
+                enabled = canControl,
+            )
         }
     }
     if (game?.status == "ABANDONED" && ui.error == null) {
@@ -271,10 +299,6 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
                 store.pauseGame()
             }) else null,
             onAbandon = if (canControl && game?.status == "ACTIVE") ({ confirmAbandon = true }) else null,
-            onRefresh = if (canControl) ({
-                showMenu = false
-                store.refresh()
-            }) else null,
             onLogout = if (canControl && onLogout != null) ({
                 showMenu = false
                 onLogout()
@@ -297,7 +321,7 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
         ErrorNoticePopup(
             title = "게임 요청을 처리하지 못했어요",
             message = message,
-            retryLabel = if (ui.pending != null) "같은 요청 재시도" else "상태 확인 후 재시도",
+            retryLabel = "다시 시도",
             onRetry = store::retry,
             retryEnabled = !ui.busy,
             secondaryLabel = "대기방으로",

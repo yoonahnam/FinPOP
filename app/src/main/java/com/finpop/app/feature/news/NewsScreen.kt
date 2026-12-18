@@ -16,7 +16,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -24,7 +30,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -32,7 +37,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -42,6 +46,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,6 +61,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -62,6 +73,7 @@ import com.finpop.app.data.news.MarketIndicator
 import com.finpop.app.data.news.NewsArticle
 import com.finpop.app.data.news.NewsCategory
 import com.finpop.app.ui.FinPopColors
+import com.finpop.app.feature.game.rememberMenuOpener
 import com.finpop.app.ui.component.MainAppBar
 import com.finpop.app.ui.component.MainChromeIcon
 import java.time.Duration
@@ -86,8 +98,11 @@ fun NewsRoute(
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
+    val history = remember(context) { context.getSharedPreferences("news_opens", Context.MODE_PRIVATE) }
+    var counts by remember { mutableStateOf(history.all.mapValues { it.value as? Int ?: 0 }) }
     NewsScreen(
         state = state,
+        openCounts = counts,
         onCategorySelected = viewModel::selectCategory,
         onQueryChange = viewModel::onQueryChange,
         onSearch = viewModel::search,
@@ -96,15 +111,22 @@ fun NewsRoute(
         onRefresh = viewModel::refresh,
         onRetryNews = viewModel::retryNews,
         onRetryMarket = viewModel::retryMarket,
-        onOpenArticle = { openArticle(context, it.originalUrl) },
+        onOpenArticle = { article ->
+            if (openArticle(context, article.originalUrl)) {
+                val id = article.historyKey()
+                val count = (counts[id] ?: 0) + 1
+                history.edit().putInt(id, count).apply()
+                counts = counts + (id to count)
+            }
+        },
         bottomBar = bottomBar,
     )
 }
 
 /** 기사 원문을 Custom Tabs 로 연다. 지원 브라우저가 없으면 일반 브라우저 Intent. */
-fun openArticle(context: Context, url: String) {
+fun openArticle(context: Context, url: String): Boolean {
     val uri = Uri.parse(url)
-    if (uri.scheme != "https" && uri.scheme != "http") return
+    if (uri.scheme != "https" && uri.scheme != "http") return false
     try {
         CustomTabsIntent.Builder()
             .setShowTitle(true)
@@ -116,8 +138,9 @@ fun openArticle(context: Context, url: String) {
     } catch (_: ActivityNotFoundException) {
         try {
             context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        } catch (_: ActivityNotFoundException) { /* 브라우저 없음: 무시 */ }
+        } catch (_: ActivityNotFoundException) { return false }
     }
+    return true
 }
 
 @Composable
@@ -134,15 +157,19 @@ fun NewsScreen(
     onOpenArticle: (NewsArticle) -> Unit,
     modifier: Modifier = Modifier,
     bottomBar: @Composable () -> Unit = {},
+    openCounts: Map<String, Int> = emptyMap(),
 ) {
     val listState = rememberLazyListState()
+    val featured = remember(state.articles, openCounts) {
+        state.articles.maxByOrNull { openCounts[it.historyKey()] ?: 0 }
+    }
     // 주제·검색어가 바뀌면 목록 맨 위로
     LaunchedEffect(state.category, state.appliedQuery) { listState.scrollToItem(0) }
 
     Column(modifier.fillMaxSize().background(FinPopColors.Cream).statusBarsPadding()) {
         MainAppBar(
-            "Economy News", onMenuClick = null, titleSize = 26.sp, iconSize = 28.dp, fitTitleToWidth = true,
-            leadingIcon = { MainChromeIcon("news", FinPopColors.Blue, Modifier.size(28.dp)) },
+            "Economy News", onMenuClick = rememberMenuOpener(),
+            leadingIcon = { MainChromeIcon("news", FinPopColors.Blue, Modifier.size(32.dp)) },
         )
         LazyColumn(
             state = listState,
@@ -177,21 +204,46 @@ fun NewsScreen(
                         )
                     }
                 }
-                else -> {
-                    items(state.articles, key = { it.articleId }) { article ->
-                        ArticleCard(article, onClick = { onOpenArticle(article) })
-                    }
-                    item(key = "more") {
-                        when {
-                            state.loadingMore -> CenterBox { CircularProgressIndicator(Modifier.size(24.dp), color = FinPopColors.Blue) }
-                            state.loadMoreError != null -> InlineError(state.loadMoreError, onLoadMore)
-                            state.hasNext -> OutlinedButton(
-                                onClick = onLoadMore, modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(4.dp), border = BorderStroke(1.dp, FinPopColors.Blue),
-                            ) { Text("기사 더 보기", color = FinPopColors.Blue, fontWeight = FontWeight.Bold) }
-                            else -> Text("마지막 기사예요.", color = Muted, fontSize = 12.sp,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                else -> item(key = "news") {
+                    androidx.compose.runtime.key(state.category, state.appliedQuery) {
+                        val pages = remember(state.articles, featured) {
+                            visibleNews(state.articles, featured, state.articles.size).chunked(NEWS_BATCH)
+                        }
+                        val pager = rememberPagerState { pages.size }
+                        val scope = rememberCoroutineScope()
+                        val current = pager.currentPage.coerceAtMost(pages.lastIndex)
+                        LaunchedEffect(pager.settledPage, state.page, state.hasNext) {
+                            if (pager.settledPage >= pages.lastIndex - 1 && state.hasNext &&
+                                !state.loadingMore && state.loadMoreError == null) onLoadMore()
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            HorizontalPager(state = pager, pageSpacing = 12.dp,
+                                verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) { page ->
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    pages[page].forEach { article ->
+                                        ArticleCard(article, article == featured, openCounts[article.historyKey()] ?: 0) {
+                                            onOpenArticle(article)
+                                        }
+                                    }
+                                }
+                            }
+                            if (pages.size > 1) {
+                                Row(Modifier.fillMaxWidth().background(FinPopColors.LightBlue, RoundedCornerShape(5.dp)),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    TextButton(enabled = current > 0, onClick = {
+                                        scope.launch { pager.animateScrollToPage(current - 1) }
+                                    }) { Text("‹  이전") }
+                                    Text("${current + 1} / ${pages.size}", color = FinPopColors.DeepBlue,
+                                        fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    val last = current == pages.lastIndex
+                                    TextButton(enabled = !last || !state.hasNext, onClick = {
+                                        scope.launch { pager.animateScrollToPage(if (last) 0 else current + 1) }
+                                    }) { Text(if (last && !state.hasNext) "처음으로" else "다음  ›") }
+                                }
+                            }
+                            if (state.loadingMore) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).size(22.dp))
+                            state.loadMoreError?.let { InlineError(it, onLoadMore) }
                         }
                     }
                 }
@@ -214,23 +266,39 @@ private fun SearchBar(
     onClear: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
-    val submit = { focus.clearFocus(); onSearch() }
+    // Keep IME composition and selection synchronous, including partial Hangul syllables.
+    var editor by remember { mutableStateOf(TextFieldValue(input, TextRange(input.length))) }
+    val submit = {
+        val query = editor.text.trim()
+        editor = TextFieldValue(query, TextRange(query.length))
+        onQueryChange(query)
+        focus.clearFocus()
+        onSearch()
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
-            value = input,
-            onValueChange = onQueryChange,
+            value = editor,
+            onValueChange = { next ->
+                if (next.text.length <= 100) {
+                    editor = next
+                    onQueryChange(next.text)
+                }
+            },
             modifier = Modifier.weight(1f),
             singleLine = true,
             placeholder = { Text("궁금한 경제 키워드 (예: 금리, 환율)", fontSize = 14.sp) },
-            trailingIcon = if (input.isNotEmpty() || applied.isNotEmpty()) {
+            trailingIcon = if (editor.text.isNotEmpty() || applied.isNotEmpty()) {
                 {
-                    TextButton(onClick = { focus.clearFocus(); onClear() },
+                    TextButton(onClick = { editor = TextFieldValue(); focus.clearFocus(); onClear() },
                         modifier = Modifier.semantics { contentDescription = "검색어 지우기" }) {
                         Text("✕", color = Muted)
                     }
                 }
             } else null,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardOptions = KeyboardOptions(
+                imeAction = ImeAction.Search,
+                hintLocales = LocaleList("ko-KR"),
+            ),
             keyboardActions = KeyboardActions(onSearch = { submit() }),
             shape = RoundedCornerShape(4.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -264,28 +332,40 @@ private fun CategoryRow(selected: NewsCategory, onSelect: (NewsCategory) -> Unit
     }
 }
 
+// Sample IDs depend on the search page. Use the stable link for those articles.
+private fun NewsArticle.historyKey() = if (articleId.startsWith("sample_")) originalUrl else articleId
+
 @Composable
-private fun ArticleCard(article: NewsArticle, onClick: () -> Unit) {
+private fun ArticleCard(article: NewsArticle, featured: Boolean, opens: Int, onClick: () -> Unit) {
+    val blue = FinPopColors.Blue
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(4.dp),
+        shape = RoundedCornerShape(6.dp),
         color = FinPopColors.Cream,
-        border = BorderStroke(1.dp, Line),
+        border = if (featured) BorderStroke(2.dp, blue) else BorderStroke(1.dp, Line),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(article.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, lineHeight = 21.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (article.description.isNotBlank()) {
-                Text(article.description, color = Muted, fontSize = 13.sp, lineHeight = 18.sp,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Column {
+            if (featured) {
+                Row(Modifier.fillMaxWidth().background(blue).padding(horizontal = 13.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (opens > 0) "TOP" else "주요",
+                        Modifier.background(Lemon, RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 2.dp),
+                        color = Ink, fontWeight = FontWeight.Black, fontSize = 12.sp)
+                    Text(if (opens > 0) "내가 많이 본 뉴스" else "주요 뉴스", Modifier.weight(1f),
+                        color = FinPopColors.Cream, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    if (opens > 0) Text("${opens}회", color = FinPopColors.Cream, fontSize = 12.sp)
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    listOfNotNull(article.sourceName, relativeTime(article.publishedAt)).joinToString(" · "),
-                    color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f), maxLines = 1,
-                )
-                Text("원문 보기 ↗", color = FinPopColors.Blue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(listOfNotNull(article.sourceName, relativeTime(article.publishedAt)).joinToString("  ·  "),
+                        Modifier.weight(1f), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("원문 보기 ↗", color = blue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(article.title, color = if (featured) FinPopColors.DeepBlue else Ink,
+                    fontSize = if (featured) 17.sp else 16.sp, fontWeight = FontWeight.Bold,
+                    lineHeight = 22.sp, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -299,24 +379,30 @@ private fun MarketSection(
     isSample: Boolean,
     onRetry: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("시장 지표", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
-            if (isSample) SampleBadge()
-        }
-        when {
-            loading -> CenterBox { CircularProgressIndicator(Modifier.size(24.dp), color = FinPopColors.Blue) }
-            error != null -> InlineError(error, onRetry)
-            else -> {
-                indicators.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { IndicatorCard(it, Modifier.weight(1f)) }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+    val indices = indicators.filterNot { it.symbol.endsWith("_KRW") }
+    val rates = indicators.filter { it.symbol.endsWith("_KRW") }
+    Surface(Modifier.fillMaxWidth().padding(top = 6.dp), shape = RoundedCornerShape(6.dp),
+        border = BorderStroke(1.dp, FinPopColors.DeepBlue), color = FinPopColors.Cream) {
+        Column {
+            Row(Modifier.fillMaxWidth().background(FinPopColors.DeepBlue).padding(horizontal = 13.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("시장 지표", color = FinPopColors.Cream, fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+                if (isSample) SampleBadge()
+                else Text("MARKET WATCH", color = FinPopColors.LightBlue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+            when {
+                loading -> CenterBox { CircularProgressIndicator(Modifier.size(24.dp), color = FinPopColors.Blue) }
+                error != null -> InlineError(error, onRetry)
+                else -> {
+                    if (indices.isNotEmpty()) IndicatorPair(indices)
+                    if (rates.isNotEmpty()) CurrencySlider(rates)
+                    val sources = indicators.mapNotNull { it.source }.distinct().joinToString(", ")
+                    if (sources.isNotBlank()) {
+                        HorizontalDivider(color = Line)
+                        Text("$sources · 기준일 시세", Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            color = Muted, fontSize = 11.sp)
                     }
-                }
-                val sources = indicators.mapNotNull { it.source }.distinct().joinToString(", ")
-                if (sources.isNotBlank()) {
-                    Text("출처: $sources · 공급원 기준일 시세로 실시간이 아니에요.", color = Muted, fontSize = 11.sp)
                 }
             }
         }
@@ -324,28 +410,61 @@ private fun MarketSection(
 }
 
 @Composable
-private fun IndicatorCard(item: MarketIndicator, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = RoundedCornerShape(4.dp), color = FinPopColors.Cream, border = BorderStroke(1.dp, Line)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(indicatorLabel(item.symbol), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            if (!item.available) {
-                Text("조회 불가", color = Muted, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-                Text("잠시 후 다시 확인해 주세요", color = Muted, fontSize = 11.sp)
-                return@Column
-            }
-            Text("%,.2f".format(item.value), color = Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-            val change = item.change
-            val color = when {
-                change == null || change == 0.0 -> Muted
-                change > 0 -> Up
-                else -> Down
-            }
-            val arrow = when { change == null || change == 0.0 -> "–"; change > 0 -> "▲"; else -> "▼" }
-            val rate = item.changeRate?.let { " (%+.2f%%)".format(it) }.orEmpty()
-            Text(if (change == null) "전일 대비 정보 없음" else "$arrow " + "%,.2f".format(kotlin.math.abs(change)) + rate,
-                color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            item.baseDate?.let { Text("${formatDate(it)} 기준", color = Muted, fontSize = 10.sp) }
+private fun CurrencySlider(rates: List<MarketIndicator>) {
+    // Slide by one currency so the last rate always has a neighbour.
+    val pairs = rates.windowed(2).ifEmpty { listOf(rates) }
+    val pages = pairs.size
+    val pager = rememberPagerState { pages }
+    val scope = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth().background(FinPopColors.LightBlue).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text("환율", Modifier.weight(1f).padding(vertical = 6.dp), color = FinPopColors.DeepBlue,
+            fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        if (pages > 1) {
+            val page = pager.currentPage.coerceAtMost(pages - 1)
+            val next = (page + 1) % pages
+            Text(if (next == 0) "‹  처음으로    ${page + 1} / $pages" else "${page + 1} / $pages    다음  ›",
+                Modifier.clickable(role = Role.Button) { scope.launch { pager.animateScrollToPage(next) } }
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                color = FinPopColors.Blue, fontWeight = FontWeight.Bold, fontSize = 12.sp)
         }
+    }
+    HorizontalPager(state = pager, modifier = Modifier.fillMaxWidth()) { page ->
+        IndicatorPair(pairs[page])
+    }
+}
+
+@Composable
+private fun IndicatorPair(pair: List<MarketIndicator>) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+        pair.forEachIndexed { index, item ->
+            if (index > 0) VerticalDivider(color = Line)
+            IndicatorCell(item, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun IndicatorCell(item: MarketIndicator, modifier: Modifier) {
+    Column(modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(indicatorLabel(item.symbol), color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        if (!item.available) {
+            Text("조회 불가", color = Muted, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text("잠시 후 다시 확인해 주세요", color = Muted, fontSize = 11.sp)
+            return@Column
+        }
+        Text("%,.2f".format(item.value), color = Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+        val change = item.change
+        val color = when {
+            change == null || change == 0.0 -> Muted
+            change > 0 -> Up
+            else -> Down
+        }
+        val arrow = when { change == null || change == 0.0 -> "–"; change > 0 -> "▲"; else -> "▼" }
+        val rate = item.changeRate?.let { " (%+.2f%%)".format(it) }.orEmpty()
+        Text(if (change == null) "전일 대비 정보 없음" else "$arrow " + "%,.2f".format(kotlin.math.abs(change)) + rate,
+            color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        item.baseDate?.let { Text("${formatDate(it)} 기준", color = Muted, fontSize = 10.sp) }
     }
 }
 

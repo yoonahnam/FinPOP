@@ -3,7 +3,15 @@ package com.finpop.app.feature.home
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.finpop.app.data.lobby.LobbyCharacter
 import com.finpop.app.R
 import com.finpop.app.ui.FinPopColors
+import com.finpop.app.feature.game.rememberMenuOpener
 import com.finpop.app.ui.component.MainAppBar
 import com.finpop.app.ui.component.TicketAction
 import com.finpop.app.ui.component.TicketDialog
@@ -52,7 +61,6 @@ import com.finpop.app.ui.component.TicketMessage
 private val Ink = FinPopColors.Ink
 private val Muted = FinPopColors.Muted
 private val Accent = FinPopColors.Blue
-private val Line = FinPopColors.Line
 
 internal fun playerCharacterPortrait(characterId: String): Int = when (characterId) {
     "CARAMEL" -> R.drawable.lobby_caramel
@@ -81,41 +89,46 @@ fun LobbyScreen(
     val canStart = !loading && errorMessage == null && selected?.unlocked == true
 
     Column(modifier.fillMaxSize().background(FinPopColors.Cream).safeDrawingPadding()) {
-        MainAppBar("Game Lobby", onMenuClick = null, titleSize = 30.sp, iconSize = 32.dp, fitTitleToWidth = true)
+        MainAppBar("Game Lobby", onMenuClick = rememberMenuOpener())
         Column(
-            Modifier.fillMaxSize()
-                .background(Brush.verticalGradient(0f to FinPopColors.Cream, 0.35f to FinPopColors.PaleBlue, 1f to FinPopColors.Sky))
-                .verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.weight(1f).fillMaxWidth().background(FinPopColors.LightBlue)
+                .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         ) {
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = FinPopColors.PaleBlue,
-                border = BorderStroke(1.dp, Line),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    Modifier.padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(nickname, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                        if (walletGold != null) {
-                            Text("보유 골드", color = Muted, fontSize = 15.sp)
-                            Text("%,d G".format(walletGold), color = Ink, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
-                        }
-                    }
-                    Text("Lv.$userLevel", color = Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().background(Color.White, RoundedCornerShape(14.dp))
+                .padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Lv.$userLevel", Modifier.background(FinPopColors.LightBlue, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 4.dp), color = Accent,
+                    fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text(nickname, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                if (walletGold != null) {
+                    Text("%,d G".format(walletGold), Modifier.background(Color(0xFFFFF1BB), CircleShape)
+                        .padding(horizontal = 12.dp, vertical = 5.dp), color = Color(0xFF714600),
+                        fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                 }
             }
 
-            SectionTitle("게임 모드")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                ModeCard(title = "AI봇 대결", subtitle = "각 7턴 · 700G", selected = true, enabled = true, modifier = Modifier.weight(1f))
-                ModeCard(title = "1대1 대결", subtitle = "준비 중", selected = false, enabled = false, modifier = Modifier.weight(1f))
+            SectionTitle("1", "대전 모드")
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.weight(1.65f).fillMaxHeight().background(
+                    Brush.horizontalGradient(listOf(FinPopColors.DeepBlue, Accent)), RoundedCornerShape(16.dp)
+                ).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("AI봇 대결", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("각 7턴 · 700G", color = FinPopColors.LightBlue, fontSize = 13.sp)
+                    }
+                    Image(painterResource(R.drawable.popbot_happy), null, Modifier.size(52.dp))
+                }
+                Column(Modifier.weight(1f).fillMaxHeight().background(FinPopColors.PaleBlue, RoundedCornerShape(16.dp))
+                    .padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically)) {
+                    Text("1대1 대결", color = Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("준비 중", color = Muted, fontSize = 13.sp)
+                }
             }
 
-            SectionTitle("출전 캐릭터")
+            SectionTitle("2", "출전 캐릭터")
             when {
                 loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(28.dp), color = Accent)
@@ -124,7 +137,7 @@ fun LobbyScreen(
                     Text(errorMessage, color = Color(0xFFDC2626), fontSize = 13.sp)
                     TextButton(onClick = onRetry) { Text("다시 시도") }
                 }
-                else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                else -> Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     characters.chunked(3).forEach { group ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             group.forEach { character ->
@@ -138,37 +151,44 @@ fun LobbyScreen(
                             repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
-                    selected?.let {
-                        Text(it.abilityDescription, Modifier.fillMaxWidth()
-                            .background(FinPopColors.PaleBlue, RoundedCornerShape(8.dp)).padding(12.dp),
-                            color = Ink, fontSize = 16.sp, lineHeight = 22.sp)
+                    selected?.let { character ->
+                        Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
+                            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                                Spacer(Modifier.width(5.dp).fillMaxHeight().background(Accent))
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Text(character.abilityName, color = Accent, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                                    Text(character.abilityDescription, color = Ink, fontSize = 15.sp, lineHeight = 21.sp)
+                                }
+                            }
+                        }
                     }
                 }
             }
+        }
 
-            Spacer(Modifier.height(28.dp))
+        Column(Modifier.fillMaxWidth().background(FinPopColors.Cream)
+            .padding(horizontal = 16.dp, vertical = 10.dp)) {
             if (hasActiveGame) {
-                Text("진행 중인 대결이 있어요.", color = Muted, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = onResumeGame,
-                    enabled = !loading && errorMessage == null,
-                    colors = ButtonDefaults.buttonColors(containerColor = Accent),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("이어하기", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = { confirmNewGame = true },
-                    enabled = canStart,
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("새 게임 시작", color = Ink, fontSize = 15.sp) }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedButton(onClick = { confirmNewGame = true }, enabled = canStart,
+                        shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Text("새 게임 시작", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Button(onClick = onResumeGame, enabled = !loading && errorMessage == null,
+                        shape = RoundedCornerShape(14.dp), colors = ButtonDefaults.buttonColors(containerColor = Accent),
+                        modifier = Modifier.weight(1f).heightIn(min = 52.dp)) {
+                        Text("이어하기", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
             } else {
                 Button(
                     onClick = onStartGame,
                     enabled = canStart,
                     colors = ButtonDefaults.buttonColors(containerColor = Accent),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("게임 시작", fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                ) { Text("게임 시작", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) }
             }
         }
     }
@@ -186,54 +206,49 @@ fun LobbyScreen(
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Spacer(Modifier.height(24.dp))
-    Text(text, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-    Spacer(Modifier.height(10.dp))
-}
-
-@Composable
-private fun ModeCard(title: String, subtitle: String, selected: Boolean, enabled: Boolean, modifier: Modifier = Modifier) {
-    Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) FinPopColors.LightBlue else FinPopColors.Cream,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Accent else Line),
-        modifier = modifier.alpha(if (enabled) 1f else 0.5f),
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(4.dp))
-            Text(subtitle, color = Muted, fontSize = 12.sp)
+private fun SectionTitle(number: String, text: String) {
+    Row(Modifier.padding(top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(24.dp).background(FinPopColors.DeepBlue, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center) {
+            Text(number, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
         }
+        Text(text, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
     }
 }
 
 @Composable
 private fun CharacterCard(character: LobbyCharacter, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val shape = RoundedCornerShape(16.dp)
+    val tint = when (character.id) {
+        "ONION" -> Color(0xFFE1F3EA)
+        "CARAMEL" -> Color(0xFFFFE7D5)
+        else -> Color(0xFFFFF3C8)
+    }
     Surface(
-        shape = RoundedCornerShape(14.dp),
-        color = FinPopColors.Cream,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Accent else Line),
-        modifier = modifier
-            .alpha(if (character.unlocked) 1f else 0.5f)
-            .clickable(enabled = character.unlocked, onClick = onClick),
+        shape = shape, color = if (selected) FinPopColors.PaleBlue else Color.White,
+        border = if (selected) BorderStroke(2.dp, Accent) else null,
+        shadowElevation = if (selected) 3.dp else 1.dp,
+        modifier = modifier,
     ) {
-        Column(Modifier.padding(horizontal = 5.dp, vertical = 9.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.selectable(selected, enabled = character.unlocked, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Image(painterResource(playerCharacterPortrait(character.id)), contentDescription = null,
-                modifier = Modifier.size(60.dp))
-            Text(character.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-            Text(character.abilityName, color = Accent, fontSize = 13.sp, textAlign = TextAlign.Center)
+                modifier = Modifier.size(68.dp).alpha(if (character.unlocked) 1f else 0.5f)
+                    .background(tint, CircleShape).padding(4.dp))
+            Text(character.name, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(character.abilityName, color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
             Text(
                 when {
                     !character.unlocked -> "Lv.${character.unlockUserLevel} 해금"
-                    selected -> "선택됨"
+                    selected -> "✓ 출전"
                     else -> "Lv.${character.characterLevel}"
                 },
-                color = if (selected) Accent else Muted,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center,
+                Modifier.background(if (selected) Accent else FinPopColors.PaleBlue, CircleShape)
+                    .padding(horizontal = 9.dp, vertical = 3.dp),
+                color = if (selected) Color.White else Muted,
+                fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
             )
         }
     }
@@ -244,10 +259,12 @@ private fun CharacterCard(character: LobbyCharacter, selected: Boolean, onClick:
 private fun LobbyScreenPreview() {
     LobbyScreen(
         nickname = "팝콘초보",
+        walletGold = 2400,
         userLevel = 1,
         characters = listOf(
             LobbyCharacter("CHEESE", "치즈 팝콘", "골든 팝", "일반 주사위 이동 시 30~50G 획득.", 1, 1),
-            LobbyCharacter("CARAMEL", "카라멜 팝콘", "달콤한 정답", "퀴즈 정답 판정 후 30~50G 획득.", 2, null),
+            LobbyCharacter("CARAMEL", "카라멜 팝콘", "달콤한 정답", "퀴즈를 맞히면 30~50G 획득.", 2, 1),
+            LobbyCharacter("ONION", "어니언 팝콘", "보너스", "", 3, null),
         ),
         selectedCharacterId = "CHEESE",
         hasActiveGame = true,

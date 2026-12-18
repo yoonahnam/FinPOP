@@ -15,6 +15,23 @@ import androidx.lifecycle.ViewModelProvider
 import com.finpop.app.feature.game.GameSessionViewModel
 
 class MainActivity : ComponentActivity() {
+    private lateinit var audio: GameAudio
+
+    override fun onResume() {
+        super.onResume()
+        audio.setForeground(true)
+    }
+
+    override fun onPause() {
+        audio.setForeground(false)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        audio.release()
+        super.onDestroy()
+    }
+
     private var splashSession by mutableIntStateOf(0)
 
     override fun onRestart() {
@@ -24,13 +41,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        audio = GameAudio(applicationContext)
         enableEdgeToEdge()
         val gameModel = ViewModelProvider(this)[GameSessionViewModel::class.java]
         setContent {
             MaterialTheme(
                 colorScheme = FinPopColors.Scheme,
             ) {
-                Navigation(onMessage = ::showMessage, gameStore = gameModel.store, splashSession = splashSession)
+                androidx.compose.runtime.CompositionLocalProvider(LocalGameAudio provides audio) {
+                    Navigation(onMessage = ::showMessage, gameStore = gameModel.store, splashSession = splashSession)
+                }
             }
         }
     }

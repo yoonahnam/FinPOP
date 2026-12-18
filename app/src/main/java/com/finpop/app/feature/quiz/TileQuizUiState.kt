@@ -17,6 +17,5 @@ internal data class TileQuizUiState(
     val timedOut: Boolean = false,
     val purchaseAvailable: Boolean = false,
     val purchasePrice: Int? = null,
-    val settlementText: String? = null,
     val abilityText: String? = null,
 )

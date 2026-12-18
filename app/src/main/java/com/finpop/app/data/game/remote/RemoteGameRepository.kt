@@ -83,7 +83,7 @@ class RemoteGameRepository(
         }
         val envelope = try { json.parseToJsonElement(response.body).jsonObject }
         catch (_: Exception) {
-            throw GameApiException("INVALID_SERVER_RESPONSE", "서버 응답을 확인하지 못했습니다. 같은 요청으로 재시도해 주세요.", definitive = false)
+            throw GameApiException("INVALID_SERVER_RESPONSE", "게임 정보를 확인하지 못했어요. 다시 시도해 주세요.", definitive = false)
         }
         if (response.status !in 200..299) {
             val error = envelope["error"] as? JsonObject ?: envelope
@@ -125,7 +125,7 @@ class RemoteGameRepository(
                 serverTime = (envelope["meta"] as? JsonObject)?.get("serverTime")?.jsonPrimitive?.contentOrNull,
             )
         } catch (_: Exception) {
-            throw GameApiException("INVALID_SERVER_RESPONSE", "게임 상태를 확인하지 못했습니다. 같은 요청으로 재시도해 주세요.", definitive = false)
+            throw GameApiException("INVALID_SERVER_RESPONSE", "게임 상태를 확인하지 못했습니다. 다시 시도해 주세요.", definitive = false)
         }
     }
 }

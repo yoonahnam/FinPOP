@@ -25,6 +25,15 @@ data class OwnedCharacter(
 
 object UserRepository {
 
+    suspend fun updateNickname(userId: String, nickname: String): UserProfile {
+        val client = SupabaseProvider.client
+        check(client.auth.currentUserOrNull()?.id == userId)
+        return client.from("users").update({ set("nickname", nickname) }) {
+            filter { eq("id", userId) }
+            select(Columns.list("id", "nickname", "total_points", "user_level", "wallet_gold", "selected_character_id"))
+        }.decodeSingle<UserProfile>()
+    }
+
     suspend fun getOwnedCharacters(userId: String): List<OwnedCharacter> =
         SupabaseProvider.client.from("user_characters")
             .select(Columns.list("character_id", "character_level")) {

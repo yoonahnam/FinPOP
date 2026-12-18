@@ -146,7 +146,7 @@ fun MainGameBoardScreen(
         containerColor = Paper,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            MainAppBar("Game Board", onMenuClick, titleSize = 30.sp, iconSize = 32.dp, fitTitleToWidth = true)
+            MainAppBar("Game Board", onMenuClick)
         },
         bottomBar = { MainBottomNavigationBar(MainTab.Board, onTabSelected) },
     ) { padding ->
@@ -411,7 +411,8 @@ private fun BoardPawn(
     tileWidth: Dp, tileHeight: Dp, gap: Dp, moving: Boolean, portrait: Int,
 ) {
     val tile = Tiles.getOrNull(position) ?: return
-    val pawnSize = minOf(42.dp, (tileWidth - 6.dp) / 2)
+    val availableWidth = if (sameTile) (tileWidth - 6.dp) / 2 else tileWidth - 4.dp
+    val pawnSize = minOf(42.dp, availableWidth, tileHeight - 4.dp).coerceAtLeast(0.dp)
     val halfSeparation = (pawnSize + 2.dp) / 2
     val spacing = if (sameTile) (if (ai) halfSeparation else -halfSeparation) else 0.dp
     val x by animateDpAsState(

@@ -58,7 +58,7 @@ private val IncorrectInk = Color(0xFF884739)
 private val IncorrectPaper = Color(0xFFF5E5DE)
 private val IncorrectLine = Color(0xFFCEA193)
 private val Green = Color(0xFF047857)
-private val Gold = Color(0xFFFFB51B)
+internal val TicketGold = Color(0xFFFFB51B)
 private val Corners = RoundedCornerShape(5.dp)
 
 // Preview 전용 예시입니다. 실제 게임에서는 서버 상태를 전달합니다.
@@ -101,20 +101,14 @@ internal fun TileQuizPopup(
     val balance = NumberFormat.getIntegerInstance(Locale.KOREA).format(gold)
     QuizTicket("금융 퀴즈", collapsed) {
             Column(Modifier.fillMaxWidth().background(Blue)) {
-                if (correct || collapsed) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 4.dp),
-                        horizontalArrangement = Arrangement.End) {
-                        QuizLabel(
-                            if (collapsed) "⌄  퀴즈 결과 펼치기" else "⌃  보드 보기 (접기)",
-                            Color.White, Color.White.copy(alpha = 0.2f),
-                            Modifier.clip(CircleShape).clickable(role = Role.Button, onClick = onToggleCollapsed),
-                        )
-                    }
-                }
                 if (!collapsed) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    Column(Modifier.fillMaxWidth().padding(
+                        start = 13.dp, end = 13.dp,
+                        top = if (correct) 0.dp else 12.dp,
+                        bottom = if (correct) 10.dp else 12.dp,
+                    ),
+                        verticalArrangement = Arrangement.spacedBy(if (correct) 2.dp else 8.dp)) {
+                        if (!correct) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween) {
                             when (page) {
                                 QuizPage.Question -> Row(
@@ -125,27 +119,31 @@ internal fun TileQuizPopup(
                                     Text("FINANCIAL QUIZ CARD", color = Color.White,
                                         fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Black, fontSize = 11.sp)
                                 }
-                                QuizPage.Correct -> QuizLabel("STAGE " + card.stage.toString().padStart(2, '0') + " CLEAR", Color.White, Green)
+                                QuizPage.Correct -> Unit
                                 QuizPage.Incorrect -> QuizLabel("⊗ STAGE " + card.stage.toString().padStart(2, '0') + " // 오답", IncorrectInk, IncorrectPaper)
                             }
                             if (page == QuizPage.Question) {
-                                QuizLabel("◴ 00:%02d".format(Locale.ROOT, seconds), Ink, Gold, Modifier.clip(CircleShape))
+                                QuizLabel("◴ 00:%02d".format(Locale.ROOT, seconds), Ink, TicketGold, Modifier.clip(CircleShape))
                             }
-                            if (correct) QuizLabel("●  보유 코인  $balance G", Blue, Color.White, Modifier.clip(CircleShape))
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.size(36.dp).background(FinPopColors.Cream, Corners), contentAlignment = Alignment.Center) {
                                 BoardIcon(tile.icon, Blue, Modifier.size(25.dp))
                             }
                             Text(tile.title, color = Color.White, fontWeight = FontWeight.Black, fontSize = 24.sp)
                             Text(tile.icon.uppercase(Locale.ROOT) + if (page == QuizPage.Question) "" else " // TILE ${tile.number}",
+                                modifier = Modifier.weight(1f), maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            if (correct) QuizWindowButton(collapsed = false, onClick = onToggleCollapsed)
                         }
+                        if (correct) QuizLabel("●  보유 코인  $balance G", Blue, Color.White, Modifier.clip(CircleShape))
                     }
-                    Canvas(Modifier.fillMaxWidth().height(7.dp)) {
-                        val radius = 12.dp.toPx()
-                        drawCircle(Ink.copy(alpha = 0.55f), radius, Offset(0f, size.height))
-                        drawCircle(Ink.copy(alpha = 0.55f), radius, Offset(size.width, size.height))
+                } else {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("퀴즈 결과", Modifier.weight(1f), color = Color.White, fontWeight = FontWeight.Bold)
+                        QuizWindowButton(collapsed = true, onClick = onToggleCollapsed)
                     }
                 }
             }
@@ -183,7 +181,7 @@ internal fun TileQuizPopup(
                         card.choices.firstOrNull { it.id == card.correctChoiceId }?.let {
                             AnswerRow(it, selected = true, onSelect = null, showCorrectLabel = failed)
                         }
-                        if (correct) Box(Modifier.background(Paper, Corners).padding(8.dp)) { Body("해설 · " + card.explanation.orEmpty()) }
+                        if (correct) Box(Modifier.background(Paper, Corners).padding(8.dp)) { Body(card.explanation.orEmpty()) }
                     }
                 }
 
@@ -206,11 +204,7 @@ internal fun TileQuizPopup(
                         if (card.purchaseAvailable) {
                         Column(Modifier.fillMaxWidth().background(FinPopColors.Cream, Corners)
                             .border(2.dp, Ink, Corners).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Text("타일 인수 결정", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                                QuizLabel("TERRITORY TICKET", Blue, Tint)
-                            }
+                            Text("타일 인수 결정", color = Ink, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
                             Row(Modifier.fillMaxWidth().background(Tint, Corners).padding(8.dp)) {
                                 Column(Modifier.weight(1f)) {
                                     Body("타일 인수 비용")
@@ -222,7 +216,6 @@ internal fun TileQuizPopup(
                                     Text("${tile.price / 2}~${price} G", color = Green, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
                                 }
                             }
-                            Body("인수하면 내 소유지가 되며, AI가 이 칸에 도착할 때 통행료가 입금됩니다.")
                             if (!canAcquire) Body("이미 소유자가 있는 타일입니다.")
                             else if (gold < price) Body("보유 코인이 부족합니다.")
                             QuizButton("인수하기 (${price} G 지불)", filled = true,
@@ -230,7 +223,6 @@ internal fun TileQuizPopup(
                             QuizButton("↪  건너뛰기 (패스)", filled = false, enabled = !busy, onClick = onFinish)
                         }
                         } else {
-                            card.settlementText?.let { Body(it) }
                             QuizButton("→  확인하고 턴 넘기기", filled = true, enabled = !busy, onClick = onFinish)
                         }
                     }
@@ -239,9 +231,6 @@ internal fun TileQuizPopup(
                             .border(1.dp, Line, Corners).padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("💡 핵심 금융 해설", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                             Body(card.explanation.orEmpty())
-                        }
-                        Box(Modifier.fillMaxWidth().background(Tint, Corners).padding(8.dp)) {
-                            Body(card.settlementText ?: "이번 퀴즈에서는 칸을 인수할 수 없습니다. 확인 후 차례를 마칩니다.")
                         }
                         QuizButton("→  확인하고 턴 넘기기", filled = true, enabled = !busy, onClick = onFinish)
                     }
@@ -277,51 +266,62 @@ internal fun QuizTicket(title: String, collapsed: Boolean = false, content: @Com
 
 @Composable
 internal fun AiQuizResultPopup(tile: QuizTile, correct: Boolean, onConfirm: () -> Unit, busy: Boolean = false, timedOut: Boolean = false) {
-    val accent = if (correct) Green else IncorrectInk
-    val tint = if (correct) Color(0xFFDCFCE7) else IncorrectPaper
+    val success = correct && !timedOut
+    val accent = if (success) Green else IncorrectInk
+    val tint = if (success) Color(0xFFDCF7EE) else Color(0xFFFFE9E1)
+    val message = when {
+        timedOut -> "시간 초과"
+        success -> "퀴즈 성공!"
+        else -> "퀴즈 실패"
+    }
     BackHandler { if (!busy) onConfirm() }
     QuizTicket("AI 퀴즈 결과") {
-        Column(
-            Modifier.fillMaxWidth().background(Blue).padding(13.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            QuizLabel("AI 뱅커", Ink, Color(0xFFDDE7FF))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(36.dp).background(FinPopColors.Cream, Corners), contentAlignment = Alignment.Center) {
-                    BoardIcon(tile.icon, Blue, Modifier.size(25.dp))
-                }
-                Text(tile.title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                Text("TILE ${tile.number}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold)
-            }
-        }
         Row(
-            Modifier.fillMaxWidth().background(Tint).padding(horizontal = 13.dp, vertical = 5.dp),
+            Modifier.fillMaxWidth().background(Blue).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TicketText("AI QUIZ RESULT")
-            Barcode(Modifier.weight(1f).height(6.dp))
-            TicketText("TILE ${tile.number}")
+            Text("AI 퀴즈 결과", Modifier.weight(1f), color = Color.White, fontSize = 20.sp,
+                fontWeight = FontWeight.ExtraBold)
+            Row(Modifier.background(FinPopColors.Cream, RoundedCornerShape(10.dp))
+                .padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                BoardIcon(tile.icon, Blue, Modifier.size(19.dp))
+                Text(tile.title, color = Blue, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
         }
         Column(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Row(
-                Modifier.fillMaxWidth().background(tint, Corners).border(1.dp, accent.copy(alpha = 0.35f), Corners)
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            Box(Modifier.size(width = 198.dp, height = 140.dp), contentAlignment = Alignment.Center) {
+                Canvas(Modifier.matchParentSize()) {
+                    val dot = if (success) TicketGold else FinPopColors.Sky
+                    drawCircle(dot, 4.dp.toPx(), Offset(size.width * .10f, size.height * .36f))
+                    drawCircle(dot, 3.dp.toPx(), Offset(size.width * .91f, size.height * .63f))
+                    drawCircle(accent.copy(alpha = .32f), 2.dp.toPx(), Offset(size.width * .14f, size.height * .69f))
+                }
+                if (success) {
+                    Text("✦", Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 10.dp),
+                        color = TicketGold, fontSize = 25.sp)
+                }
                 Image(
-                    painter = painterResource(if (correct) R.drawable.popbot_happy else R.drawable.popbot_sad),
-                    contentDescription = null,
-                    modifier = Modifier.size(72.dp),
+                    painter = painterResource(if (success) R.drawable.popbot_happy else R.drawable.popbot_sad),
+                    contentDescription = "AI 뱅커",
+                    modifier = Modifier.size(132.dp).clip(CircleShape).background(tint)
+                        .border(2.dp, accent.copy(alpha = .25f), CircleShape).padding(8.dp),
                 )
-                Text(if (timedOut) "AI 퀴즈 시간 초과" else if (correct) "AI 퀴즈 성공" else "AI 퀴즈 실패",
-                    color = accent, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
             }
+            Spacer(Modifier.height(8.dp))
+            Text(message, color = accent, fontSize = 26.sp, fontWeight = FontWeight.Black,
+                textAlign = TextAlign.Center)
+            Spacer(Modifier.height(20.dp))
             QuizButton("확인", filled = true, enabled = !busy, onClick = onConfirm)
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Barcode(Modifier.width(52.dp).height(10.dp))
+                TicketText("TILE ${tile.number}")
+            }
         }
     }
 }
@@ -395,6 +395,25 @@ private fun QuizBoardPreview(page: QuizPage) {
                 )
             },
         )
+    }
+}
+
+@Composable
+private fun QuizWindowButton(collapsed: Boolean, onClick: () -> Unit) {
+    val label = if (collapsed) "퀴즈 결과 펼치기" else "퀴즈 결과 접고 보드 보기"
+    Box(
+        Modifier.size(48.dp).clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(18.dp), contentDescription = label) {
+            val stroke = 2.dp.toPx()
+            if (collapsed) {
+                drawRect(Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+            } else {
+                drawLine(Color.White, Offset(0f, center.y), Offset(size.width, center.y), stroke)
+            }
+        }
     }
 }
 
@@ -481,7 +500,7 @@ internal fun SpecialTilePopup(event: SpecialTileEvent, onConfirm: () -> Unit, on
         stamp = if (key) "*GOLD-KEY-2026*" else "*ISLAND-REST-2026*",
         headerColor = if (key) Color(0xFF0633A3) else Color(0xFF079669),
         icon = if (key) "key" else "island",
-        iconBackground = if (key) Gold else Color.White,
+        iconBackground = if (key) TicketGold else Color.White,
         iconColor = if (key) Ink else Green,
         onClose = { if (enabled && dismissible) onClose() },
         showClose = enabled && dismissible,
@@ -520,7 +539,7 @@ internal fun EventTicket(
     onClose: () -> Unit,
     headerColor: Color = TicketBlue,
     icon: String = "key",
-    iconBackground: Color = Gold,
+    iconBackground: Color = TicketGold,
     iconColor: Color = Ink,
     showClose: Boolean = true,
     stampCaption: String? = null,

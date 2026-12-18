@@ -1,7 +1,7 @@
 package com.finpop.app.feature.character
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Canvas
+import com.finpop.app.ui.component.MainAppBar
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,10 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -78,7 +76,7 @@ fun CharacterManagementRoute(onBack: () -> Unit, onAccountChanged: (String?) -> 
                     "CHARACTER_LOCKED" -> "보유한 캐릭터만 선택하거나 강화할 수 있어요."
                     "STATE_CONFLICT" -> "다른 요청으로 레벨이 변경되었습니다. 새로고침해 주세요."
                     "AUTH_REQUIRED" -> "로그인 상태를 확인해 주세요."
-                    else -> "요청 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인해 주세요."
+                    else -> "결과를 확인하지 못했어요. 다시 확인해 주세요."
                 }
             } finally { busy = false }
         }
@@ -88,7 +86,7 @@ fun CharacterManagementRoute(onBack: () -> Unit, onAccountChanged: (String?) -> 
         error = null
         try { accept(CharacterRepository.load()) }
         catch (e: CancellationException) { throw e }
-        catch (_: Exception) { error = "관리방을 불러오지 못했어요. 연결과 서버 SQL 적용 상태를 확인해 주세요." }
+        catch (_: Exception) { error = "관리방을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요." }
         finally { busy = false }
     }
     BackHandler(enabled = busy) {}
@@ -126,37 +124,16 @@ internal fun CharacterManagementScreen(
     val current = account?.characters?.firstOrNull { it.id == inspectedId } ?: account?.characters?.firstOrNull()
     val enabled = !busy && !unresolved && error == null
     Column(Modifier.fillMaxSize().background(C.Cream).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().background(C.Blue).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = onBack, enabled = !busy,
-                modifier = Modifier.size(48.dp).semantics { contentDescription = "뒤로가기" },
-            ) {
-                Box(
-                    Modifier.size(44.dp).background(C.Cream, RoundedCornerShape(4.dp))
-                        .border(2.dp, C.Ink, RoundedCornerShape(4.dp)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // 글꼴 기준선 대신 도형으로 그려 화살표를 버튼 정중앙에 배치합니다.
-                    Canvas(Modifier.size(28.dp)) {
-                        val tint = if (busy) C.Muted else C.Blue
-                        val stroke = 2.5.dp.toPx()
-                        drawLine(tint, Offset(size.width * .18f, size.height * .5f), Offset(size.width * .82f, size.height * .5f), stroke, StrokeCap.Round)
-                        drawLine(tint, Offset(size.width * .18f, size.height * .5f), Offset(size.width * .48f, size.height * .2f), stroke, StrokeCap.Round)
-                        drawLine(tint, Offset(size.width * .18f, size.height * .5f), Offset(size.width * .48f, size.height * .8f), stroke, StrokeCap.Round)
-                    }
-                }
-            }
-            Text("Character Page", Modifier.weight(1f).padding(start = 10.dp), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-        }
+        MainAppBar("Character Page", onMenuClick = null, onBack = onBack, backEnabled = !busy)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (error != null) {
                 Text(error, color = MaterialTheme.colorScheme.error)
-                Button(onRetry, enabled = !busy) { Text(if (unresolved) "같은 요청 다시 확인" else "다시 불러오기") }
+                Button(onRetry, enabled = !busy) { Text(if (unresolved) "결과 다시 확인" else "다시 불러오기") }
             }
             if (unresolved && error == null && !busy) {
-                Text("이전 요청의 결과를 다시 확인해 주세요.", color = C.Muted)
-                Button(onRetry) { Text("같은 요청 다시 확인") }
+                Text("결과를 확인하지 못했어요. 다시 확인해 주세요.", color = C.Muted)
+                Button(onRetry) { Text("결과 다시 확인") }
             }
             if (notice != null) Text(notice, color = C.DeepBlue)
             if (account != null) {

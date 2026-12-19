@@ -126,8 +126,13 @@ private fun SoundControl(bgm: Boolean) {
 }
 
 @Composable
-private fun RuleBook(close: () -> Unit) {
+internal fun RuleBook(firstVisit: Boolean = false, close: () -> Unit) {
     TicketDialog("금융 보드게임 규칙서", onClose = close) {
+        if (firstVisit) {
+            TextButton(onClick = close, modifier = Modifier.fillMaxWidth()) {
+                Text("건너뛰기 · 메뉴에서 다시 보기")
+            }
+        }
         Text("FINPOP 게임 가이드", color = C.DeepBlue, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
         TicketMessage("시작 자산 700G   ·   진행 제한 7턴\n출발 보상 +200G   ·   승리 리워드 +10P")
         RuleHeading("게임 진행 순서")

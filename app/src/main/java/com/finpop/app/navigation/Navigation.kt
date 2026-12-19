@@ -50,6 +50,7 @@ import com.finpop.app.data.user.UserRepository
 import com.finpop.app.feature.auth.LoginAction
 import com.finpop.app.feature.auth.LoginScreen
 import com.finpop.app.feature.game.GameSessionStore
+import com.finpop.app.feature.game.RuleBook
 import com.finpop.app.feature.game.ServerGameBoardRoute
 import com.finpop.app.feature.splash.SplashScreen
 import com.finpop.app.ui.component.ErrorNoticePopup
@@ -89,6 +90,8 @@ fun Navigation(
     var selectedCharacter by rememberSaveable { mutableStateOf("CHEESE") }
     var startMode by rememberSaveable { mutableStateOf("resume") }
     var characterRevision by remember { mutableIntStateOf(0) }
+    val rulesScope = rememberCoroutineScope()
+    var dismissedRulesFor by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun backToLobby() {
         if (!navController.popBackStack("lobby", inclusive = false)) {
@@ -222,6 +225,7 @@ fun Navigation(
             }
         }
         composable("lobby") {
+            val rulesFor = remember { AuthRepository.pendingRulesUserId() }
             var profile by remember { mutableStateOf<UserProfile?>(null) }
             var characters by remember { mutableStateOf<List<LobbyCharacter>>(emptyList()) }
             var hasActiveGame by remember { mutableStateOf(false) }
@@ -247,6 +251,20 @@ fun Navigation(
             }
             if (BuildConfig.DEBUG) LaunchedEffect(loading, loadError) {
                 Log.d("FinPopStartup", "Lobby loading=$loading, error=${loadError != null}")
+            }
+            rulesFor?.takeUnless { it == dismissedRulesFor }?.let { id ->
+                RuleBook(firstVisit = true) {
+                    dismissedRulesFor = id
+                    rulesScope.launch {
+                        try {
+                            AuthRepository.markRulesSeen(id)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            onMessage("규칙서 확인 기록을 저장하지 못했어요.")
+                        }
+                    }
+                }
             }
             MainTabLayout(MainTab.Board, ::selectTab) { LobbyScreen(
                 nickname = profile?.nickname.orEmpty(),

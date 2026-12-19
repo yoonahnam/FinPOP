@@ -13,8 +13,45 @@ import io.github.jan.supabase.auth.providers.Google
 import io.github.jan.supabase.auth.providers.builtin.IDToken
 import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+// Older sessions can still have the original sign-in timestamp.
+internal fun isInitialLogin(created: Long, login: Long, now: Long): Boolean =
+    login - created in -5_000L..5_000L && now - created in -60_000L..600_000L
+
+internal fun needsRules(seen: Boolean?, guest: Boolean, initialLogin: Boolean): Boolean =
+    when (seen) {
+        true -> false
+        false -> true
+        null -> guest || initialLogin
+    }
 
 object AuthRepository {
+    private const val RULES_SEEN = "finpop_rules_seen"
+
+    @OptIn(kotlin.time.ExperimentalTime::class)
+    fun pendingRulesUserId(): String? {
+        val user = SupabaseProvider.client.auth.currentUserOrNull() ?: return null
+        val seen = when (user.userMetadata?.get(RULES_SEEN)) {
+            JsonPrimitive(true) -> true
+            JsonPrimitive(false) -> false
+            else -> null
+        }
+        // Older anonymous sessions predate the explicit flag. Google accounts have an email.
+        val guest = user.email.isNullOrBlank() && user.phone.isNullOrBlank()
+        val created = user.createdAt?.toEpochMilliseconds()
+        val login = user.lastSignInAt?.toEpochMilliseconds()
+        val initial = created != null && login != null && isInitialLogin(created, login, System.currentTimeMillis())
+        return user.id.takeIf { needsRules(seen, guest, initial) }
+    }
+
+    suspend fun markRulesSeen(userId: String) {
+        val auth = SupabaseProvider.client.auth
+        if (auth.currentUserOrNull()?.id != userId) return
+        auth.updateUser { data { put(RULES_SEEN, true) } }
+    }
 
     /** 구글 계정 선택 → Supabase 로그인. 실패하면 예외를 던진다. */
     suspend fun signInWithGoogle(activityContext: Context) {
@@ -48,7 +85,7 @@ object AuthRepository {
         val auth = SupabaseProvider.client.auth
         auth.awaitInitialization()
         if (auth.currentSessionOrNull() == null) {
-            auth.signInAnonymously()
+            auth.signInAnonymously(data = buildJsonObject { put(RULES_SEEN, false) })
         }
     }
 

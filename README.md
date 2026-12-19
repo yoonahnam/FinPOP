@@ -178,9 +178,6 @@ node validate-rpc.mjs
 node inquiry-checks.mjs
 ```
 
-## 기술 스택
-Kotlin, Jetpack Compose, Supabase(Auth·PostgreSQL·Edge Functions), Room, DataStore, NAVER 뉴스 API, Gemini
-
 ## 디렉토리 구조
 
     FinPOP/

@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
@@ -102,6 +103,7 @@ data class GameBoardUiState(
     val receivedPurchaseIds: Set<String> = emptySet(),
     val isPlayerResting: Boolean = false,
     val playerCharacterId: String = "CHEESE",
+    val aiPurchasedTileId: Int? = null,
 ) {
     val isPlayerTurn: Boolean get() = currentPlayerId == GameBoardPlayerId.P1
 
@@ -310,7 +312,9 @@ private fun Board(state: GameBoardUiState, onRollDice: (GameBoardPlayerId) -> Un
                     RollingDice(state, onRollDice)
                     Spacer(Modifier.height(12.dp))
                     Text(if (state.isRolling) "ROLLING…" else "DICE ${state.diceValue.coerceIn(1, 6)}", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                    val purchased = state.aiPurchasedTileId?.let { id -> Tiles.find { it.id == id } }
                     Text(when {
+                        purchased != null -> "AI가 ${purchased.title} 칸을 구매했어요."
                         state.isRolling -> "주사위 굴리는 중"
                         state.movingPlayerId != null -> if (state.isPlayerTurn) "내 말 이동 중" else "AI 말 이동 중"
                         state.isPlayerResting -> "무인도에서 1턴 휴식"
@@ -319,7 +323,7 @@ private fun Board(state: GameBoardUiState, onRollDice: (GameBoardPlayerId) -> Un
                         !state.canRollDice -> "이벤트 처리 중"
                         else -> "주사위를 눌러 굴려보세요"
                     },
-                        color = Ink, fontSize = 15.sp, lineHeight = 19.sp,
+                        color = if (purchased != null) AiRed else Ink, fontSize = 15.sp, lineHeight = 19.sp,
                         fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 }
             }
@@ -364,7 +368,7 @@ private fun Tile(tile: BoardTile, state: GameBoardUiState, onClick: () -> Unit, 
         val waiting = state.pendingPurchases.any { it.tileId == tile.id }
         if (purchase != null || (owned != null && !waiting)) {
             OwnershipStamp(purchase, owned ?: Blue, onPurchaseAnimationFinished,
-                Modifier.align(Alignment.TopStart).padding(top = 8.dp))
+                Modifier.matchParentSize())
         }
     }
 }
@@ -382,7 +386,7 @@ private fun OwnershipStamp(event: TilePurchaseUiEvent?, settledColor: Color,
     }
     val p = progress.value
     val stampScale = when {
-        p < .55f -> 2.4f - 1.55f * (p / .55f)
+        p < .55f -> 1.28f - .43f * (p / .55f)
         p < .75f -> .85f + .3f * ((p - .55f) / .2f)
         else -> 1.15f - .15f * ((p - .75f) / .25f)
     }
@@ -391,18 +395,24 @@ private fun OwnershipStamp(event: TilePurchaseUiEvent?, settledColor: Color,
         GameBoardPlayerId.P2 -> AiRed
         null -> settledColor
     }
-    Image(
-        painter = painterResource(R.drawable.popcorn_ownership_stamp),
-        contentDescription = if (tint == Blue) "플레이어 소유 도장" else "AI 소유 도장",
-        colorFilter = ColorFilter.tint(tint),
-        modifier = modifier.size(32.dp).graphicsLayer {
-            scaleX = stampScale
-            scaleY = stampScale
-            translationY = -24.dp.toPx() * (1f - p)
-            rotationZ = -12f
-            alpha = .2f + p * .65f
-        },
-    )
+    BoxWithConstraints(modifier.clipToBounds()) {
+        // At 12 degrees the rotated square spans 1.186 times its side.
+        val side = minOf(42.dp, minOf(maxWidth, maxHeight) * .60f)
+        Image(
+            painter = painterResource(R.drawable.popcorn_ownership_stamp),
+            contentDescription = if (tint == Blue) "플레이어 소유 도장" else "AI 소유 도장",
+            colorFilter = ColorFilter.tint(tint),
+            modifier = Modifier.size(side).graphicsLayer {
+                scaleX = stampScale
+                scaleY = stampScale
+                val inset = size.width * (1.19f * stampScale - 1f) / 2f
+                translationX = inset
+                translationY = inset
+                rotationZ = -12f
+                alpha = .45f + p * .55f
+            },
+        )
+    }
 }
 
 @Composable

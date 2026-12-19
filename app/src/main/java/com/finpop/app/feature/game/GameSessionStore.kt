@@ -27,7 +27,17 @@ data class GameSessionUi(
     val initiativeSecondsRemaining: Int = 5,
     val purchaseEvents: List<ServerPurchaseEvent> = emptyList(),
     val startReward: ServerStartReward? = null,
+    val aiPurchasedTileId: Int? = null,
 )
+
+// Show the purchase for 1.5 s in addition to the normal 1 s before handing over.
+internal fun GameSessionUi.aiReviewMillis(): Long {
+    val snapshot = game ?: return 0L
+    if (snapshot.currentPlayerId != "P2" || snapshot.phase != "TURN_REVIEW" ||
+        snapshot.status != "ACTIVE" || busy || !foreground || startReward != null ||
+        error != null || pending != null) return 0L
+    return if (aiPurchasedTileId != null) 2500L else 1000L
+}
 
 /** 서버 응답만 상태로 반영합니다. 화면 재생성과 별도로 보존할 수 있는 게임 진행 상태입니다. */
 class GameSessionStore(
@@ -102,7 +112,10 @@ class GameSessionStore(
         if (state.value.busy) return
         val epoch = generation
         val user = owner
-        mutable.value = state.value.copy(busy = true, recovering = recovery, error = null,
+        val current = state.value
+        val initial = if (reset) GameSessionUi(boundUserId = current.boundUserId, foreground = current.foreground)
+            else current
+        mutable.value = initial.copy(busy = true, recovering = recovery, error = null,
             pending = if (requested.operation == GameOperation.GET) null else requested)
         activeJob = scope.launch {
             var command = requested
@@ -191,6 +204,7 @@ class GameSessionStore(
                 val startReward = reply.startReward.takeIf { animate }
                 mutable.value = state.value.copy(game = reply.game, pending = null, rolling = false,
                     startReward = startReward ?: old.startReward.takeIf { sameGame },
+                    aiPurchasedTileId = event?.takeIf { it.playerId == "P2" }?.tileId,
                     dice = reply.diceValue ?: old.dice, animatedPosition = if (animate) old.game?.player(actor)?.position else null,
                     clockOffsetMillis = offset, acknowledgedAiResult = next.acknowledgedAiResult,
                     acknowledgedGoldenEvent = next.acknowledgedGoldenEvent,
@@ -203,7 +217,7 @@ class GameSessionStore(
                     ensureActive()
                     if (epoch != generation || !state.value.foreground) break
                     mutable.value = state.value.copy(animatedPosition = position)
-                    pause(180)
+                    pause(if (actor == "P2") 250L else 180L)
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: GameApiException) {
@@ -317,6 +331,13 @@ class GameSessionStore(
 
     fun pauseGame() = action(GameOperation.PAUSE)
     fun resumeGame() = action(GameOperation.RESUME)
+    fun confirmAiIslandArrival() {
+        val ui = state.value
+        if (ui.startReward != null || ui.islandPopupStage("P2") != IslandPopupStage.Arrival) return
+        val turnId = ui.game?.currentTurnId ?: return
+        action(GameOperation.AI_COMPLETE, buildJsonObject { put("turnId", turnId) })
+    }
+
     fun abandonGame() = action(GameOperation.ABANDON)
 
     fun initiative() {
@@ -449,7 +470,7 @@ class GameSessionStore(
     fun advance() {
         val current = state.value
         val game = current.game ?: return
-        if (current.startReward != null) return
+        if (current.startReward != null || current.islandPopupStage("P2") == IslandPopupStage.Arrival) return
         if (current.busy || current.pending != null || current.error != null || !current.foreground || game.status != "ACTIVE") return
         if (game.phase == "INITIATIVE_PENDING") { initiative(); return }
         if (current.initiativeResult != null) return

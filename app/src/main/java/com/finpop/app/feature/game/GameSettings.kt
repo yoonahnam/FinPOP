@@ -27,9 +27,23 @@ import com.finpop.app.ui.component.TicketMessage
 import kotlin.math.roundToInt
 
 @Composable
-internal fun rememberMenuOpener(): () -> Unit {
+internal fun rememberMenuOpener(onLogout: (() -> Unit)? = null): () -> Unit {
     var open by rememberSaveable { mutableStateOf(false) }
-    if (open) TicketDialog("메뉴", onClose = { open = false }) { SoundAndRules() }
+    if (open) TicketDialog("메뉴", onClose = { open = false }) {
+        SoundAndRules()
+        if (onLogout != null) {
+            HorizontalDivider(color = C.Line)
+            TextButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    open = false
+                    onLogout()
+                },
+            ) {
+                Text("로그아웃", color = C.Muted, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
     return { open = true }
 }
 

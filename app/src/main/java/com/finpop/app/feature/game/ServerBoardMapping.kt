@@ -23,6 +23,7 @@ internal fun ServerGame.toFinalBoardState(ui: GameSessionUi): GameBoardUiState {
     return GameBoardUiState(
         playerGold = p1.gameGold, aiGold = p2.gameGold,
         playerCharacterId = p1.characterId,
+        aiPurchasedTileId = ui.aiPurchasedTileId?.let(::toBoardTileId),
         playerTurnsRemaining = p1.remainingTurns, aiTurnsRemaining = p2.remainingTurns,
         currentPlayerId = if (currentPlayerId == "P2") GameBoardPlayerId.P2 else GameBoardPlayerId.P1,
         dicePlayerId = if (ui.roller == "P2") GameBoardPlayerId.P2 else GameBoardPlayerId.P1,

@@ -185,4 +185,53 @@ class GameSessionStoreTest {
         assertEquals(listOf(GameOperation.CREATE,GameOperation.ABANDON),calls.map { it.operation })
         s.startNewGame();assertEquals(GameOperation.CREATE,calls.last().operation)
     }
+
+    @Test fun newMatchDoesNotShowOldBoardWhileAwaitingServer() {
+        val response = CompletableDeferred<ServerGameReply>()
+        var first = true
+        val session = store {
+            if (first) {
+                first = false
+                ServerGameReply(fixtureGame("FINISHED").copy(status = "FINISHED"))
+            } else response.await()
+        }
+        session.bindUser("user")
+        session.start()
+        session.startNewGame()
+        assertTrue(session.state.value.busy)
+        assertNull(session.state.value.game)
+        assertEquals("user", session.state.value.boundUserId)
+        response.complete(ServerGameReply(fixtureGame("INITIATIVE_PENDING")))
+        assertEquals("INITIATIVE_PENDING", session.state.value.game?.phase)
+    }
+
+    @Test fun aiReviewAddsTimeOnlyForConfirmedPurchases() {
+        for (action in listOf("BUY", "PASS")) {
+            val session = store { command ->
+                if (command.operation == GameOperation.AI_PURCHASE) {
+                    ServerGameReply(fixtureGame("TURN_REVIEW", "P2", 3),
+                        purchaseEvent = ServerPurchaseEvent("event", "P2", 2, action))
+                } else ServerGameReply(fixtureGame("PURCHASE_PENDING", "P2", purchase = ServerPurchase(2, 160)))
+            }
+            session.start()
+            session.advance()
+            val ui = session.state.value
+            assertEquals(if (action == "BUY") 2500L else 1000L, ui.aiReviewMillis())
+            assertEquals(if (action == "BUY") 2 else null, ui.aiPurchasedTileId)
+            assertEquals(0L, ui.copy(game = fixtureGame("TURN_REVIEW", "P1")).aiReviewMillis())
+        }
+    }
+
+    @Test fun onlyAiMovesAtQuarterSecondIntervals() {
+        for (actor in listOf("P1", "P2")) {
+            val waits = mutableListOf<Long>()
+            val session = GameSessionStore(GameGateway { command ->
+                if (command.operation == GameOperation.CREATE) ServerGameReply(fixtureGame(actor = actor))
+                else ServerGameReply(fixtureGame("TURN_REVIEW", actor, 3), movementPath = listOf(1, 2))
+            }, CoroutineScope(SupervisorJob() + Dispatchers.Unconfined), pause = { waits.add(it) })
+            session.start()
+            if (actor == "P2") session.advance() else session.roll()
+            assertEquals(List(2) { if (actor == "P2") 250L else 180L }, waits.takeLast(2))
+        }
+    }
 }

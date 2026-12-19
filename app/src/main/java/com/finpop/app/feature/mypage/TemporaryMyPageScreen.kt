@@ -40,6 +40,7 @@ fun TemporaryMyPageRoute(
     onProfileChanged: () -> Unit,
     onOpenArchive: () -> Unit,
     onOpenSupport: () -> Unit,
+    onLogout: () -> Unit,
     onOpenCharacterManagement: () -> Unit,
     onTabSelected: (MainTab) -> Unit,
 ) {
@@ -80,7 +81,7 @@ fun TemporaryMyPageRoute(
     Scaffold(
         modifier = Modifier.safeDrawingPadding(), containerColor = C.LightBlue,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { MainAppBar("My Page", onMenuClick = rememberMenuOpener(),
+        topBar = { MainAppBar("My Page", onMenuClick = rememberMenuOpener(onLogout),
             leadingIcon = { MainChromeIcon("person", C.Blue, Modifier.size(32.dp)) }) },
         bottomBar = { MainBottomNavigationBar(MainTab.MyPage, onTabSelected) },
     ) { padding ->

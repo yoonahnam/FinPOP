@@ -1,0 +1,1807 @@
+{
+  "schemaVersion": 1,
+  "contentVersion": "1.0.0",
+  "status": "team_review_draft",
+  "locale": "ko-KR",
+  "description": "기존 기본 금융 30문항에 추가할 50문항 초안. 10개 주제별 5문항, 4지선다, 20초. 계산 수치는 가상 조건이며 기존 30문항은 수정하지 않는다. 서버 미반영. 단계 배정 및 출처·내용 팀 검토 후 승인 필요.",
+  "sources": [
+    {
+      "id": "S01",
+      "publisher": "미국 증권거래위원회(SEC), Investor.gov",
+      "title": "Stocks - FAQs",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/stocks",
+      "scope": "주식의 소유권, 가격 변동 위험, 배당 개념"
+    },
+    {
+      "id": "S02",
+      "publisher": "미국 증권거래위원회(SEC), Investor.gov",
+      "title": "Bonds - FAQs",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds",
+      "scope": "채권, 상환 약속, 신용 위험, 금리와 채권 가격"
+    },
+    {
+      "id": "S03",
+      "publisher": "미국 증권거래위원회(SEC), Investor.gov",
+      "title": "Certificates of Deposit (CDs)",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/certificates-deposit-cds",
+      "scope": "기간을 정한 예치와 만기의 일반 개념. 미국 CD의 제도·보호한도는 국내 문항에 적용하지 않음"
+    },
+    {
+      "id": "S04",
+      "publisher": "미국 소비자금융보호국(CFPB)",
+      "title": "How does compound interest work?",
+      "url": "https://www.consumerfinance.gov/ask-cfpb/how-does-compound-interest-work-en-1683/",
+      "scope": "원금과 누적 이자에 붙는 복리"
+    },
+    {
+      "id": "S05",
+      "publisher": "저축은행중앙회",
+      "title": "상품공시 - 정기예금",
+      "url": "https://fsb.or.kr/ratedepo_0100.act",
+      "scope": "정기예금의 원리금·기간 및 상품별 조건. 검색 결과 발췌 확인, 본문 직접 열기 시간 초과"
+    },
+    {
+      "id": "S06",
+      "publisher": "인성저축은행",
+      "title": "정기적금 상품안내",
+      "url": "https://insung.ibs.fsb.or.kr/ProdList_001.act?rnum=6",
+      "scope": "매월 일정 금액을 납입해 목돈을 마련하는 정기적금. 검색 결과 발췌 확인, 본문 직접 열기 실패. 개별 상품 금리·세율은 사용하지 않음"
+    },
+    {
+      "id": "S07",
+      "publisher": "미국 연방예금보험공사(FDIC)",
+      "title": "Loans",
+      "url": "https://www.fdic.gov/consumer-resource-center/loans",
+      "scope": "대출 원금·이자·수수료. 검색 결과 발췌 확인, 본문 직접 열기는 403 응답"
+    },
+    {
+      "id": "S08",
+      "publisher": "미국 증권거래위원회(SEC), Investor.gov",
+      "title": "Glossary - Asset / Principal",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/glossary",
+      "scope": "자산과 원금의 정의"
+    },
+    {
+      "id": "S09",
+      "publisher": "미국 증권거래위원회(SEC), Investor.gov",
+      "title": "Figure Out Your Finances",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/save-and-invest/figure-out-your-finances",
+      "scope": "자산, 부채, 순자산 구분"
+    },
+    {
+      "id": "S10",
+      "publisher": "미국 증권거래위원회(SEC), Investor.gov",
+      "title": "Mutual Funds",
+      "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-funds-etfs/mutual-funds",
+      "scope": "펀드의 구조와 손실 위험"
+    },
+    {
+      "id": "S11",
+      "publisher": "미국 증권거래위원회(SEC), Investor.gov",
+      "title": "Asset Allocation and Diversification",
+      "url": "https://www.investor.gov/introduction-investing/getting-started/asset-allocation",
+      "scope": "분산투자와 특정 분야에 집중한 펀드의 한계"
+    },
+    {
+      "id": "S12",
+      "publisher": "저축은행중앙회",
+      "title": "상품공시 이용방법안내",
+      "url": "https://www.fsb.or.kr/ratuserguide_0100.act",
+      "scope": "상품별 금리와 우대조건 비교"
+    },
+    {
+      "id": "S13",
+      "publisher": "미국 소비자금융보호국(CFPB)",
+      "title": "How does paying down a mortgage work?",
+      "url": "https://www.consumerfinance.gov/ask-cfpb/how-does-paying-down-a-mortgage-work-en-1943/",
+      "scope": "원금 상환에 따른 이자 부담 변화. 미국 주택대출 제도는 국내 문항에 적용하지 않음"
+    }
+  ],
+  "questions": [
+    {
+      "id": "BASIC-STOCK-04",
+      "version": 1,
+      "topic": "주식",
+      "boardIndex": 1,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "일반적인 보통주 주주가 주주총회에서 행사할 수 있는 권리는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "의결권"
+        },
+        {
+          "id": "B",
+          "text": "예금 금리 결정권"
+        },
+        {
+          "id": "C",
+          "text": "회사 부채 면제권"
+        },
+        {
+          "id": "D",
+          "text": "채권 만기 연장권"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "회사 의사결정에 참여하는 권리예요.",
+      "explanation": "보통주 주주는 보유 주식에 따른 의결권으로 회사의 주요 의사결정에 참여할 수 있습니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-STOCK-05",
+      "version": 1,
+      "topic": "주식",
+      "boardIndex": 1,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "시가총액을 계산하는 기본 방법은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "주가 + 직원 수"
+        },
+        {
+          "id": "B",
+          "text": "주가 × 발행주식 수"
+        },
+        {
+          "id": "C",
+          "text": "매출액 − 배당금"
+        },
+        {
+          "id": "D",
+          "text": "주가 ÷ 예금 금리"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "주식 전체를 현재 가격으로 평가해 보세요.",
+      "explanation": "시가총액은 현재 주가에 발행주식 수를 곱한 값입니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-STOCK-06",
+      "version": 1,
+      "topic": "주식",
+      "boardIndex": 1,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "주당 가격이 낮은 회사가 더 저평가됐다고 바로 판단할 수 있을까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "낮은 주가는 항상 저평가다"
+        },
+        {
+          "id": "B",
+          "text": "주당 가격만 보면 충분하다"
+        },
+        {
+          "id": "C",
+          "text": "주식 수와 실적 등도 함께 봐야 한다"
+        },
+        {
+          "id": "D",
+          "text": "주가가 높으면 반드시 부실하다"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "주당 가격과 회사 전체의 가치는 달라요.",
+      "explanation": "회사의 발행주식 수와 실적 등이 다르므로 주당 가격만으로 저평가 여부를 판단할 수 없습니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-STOCK-07",
+      "version": 1,
+      "topic": "주식",
+      "boardIndex": 1,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "주식을 아직 팔지 않았을 때 현재 가격으로 계산한 손익은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "확정 배당금"
+        },
+        {
+          "id": "B",
+          "text": "대출 원금"
+        },
+        {
+          "id": "C",
+          "text": "약정 이자"
+        },
+        {
+          "id": "D",
+          "text": "평가손익"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "실제 매도 전의 손익이에요.",
+      "explanation": "평가손익은 보유 자산을 현재 가격으로 평가한 손익이며 실제 매도 전까지 변할 수 있습니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-STOCK-08",
+      "version": 1,
+      "topic": "주식",
+      "boardIndex": 1,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "총 100주를 발행한 회사의 주식 5주를 보유해요. 지분율은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "5%"
+        },
+        {
+          "id": "B",
+          "text": "0.5%"
+        },
+        {
+          "id": "C",
+          "text": "20%"
+        },
+        {
+          "id": "D",
+          "text": "50%"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "보유 주식 수를 전체 주식 수로 나누세요.",
+      "explanation": "5 ÷ 100 × 100 = 5%입니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-BOND-04",
+      "version": 1,
+      "topic": "채권",
+      "boardIndex": 2,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "채권의 액면금액이란?",
+      "options": [
+        {
+          "id": "A",
+          "text": "오늘의 거래 가격만 뜻하는 금액"
+        },
+        {
+          "id": "B",
+          "text": "계약상 원금 상환의 기준 금액"
+        },
+        {
+          "id": "C",
+          "text": "주주에게 주는 배당금"
+        },
+        {
+          "id": "D",
+          "text": "은행 계좌 잔액"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "원금 상환 기준을 떠올려 보세요.",
+      "explanation": "액면금액은 채권의 약정 이자와 만기 원금 상환의 기준이 되는 금액입니다. 거래 가격과 다를 수 있습니다.",
+      "sourceIds": [
+        "S02"
+      ]
+    },
+    {
+      "id": "BASIC-BOND-05",
+      "version": 1,
+      "topic": "채권",
+      "boardIndex": 2,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "쿠폰금리가 가리키는 것은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "주식의 예상 배당률"
+        },
+        {
+          "id": "B",
+          "text": "채권의 할인 판매 비율"
+        },
+        {
+          "id": "C",
+          "text": "액면금액에 대한 약정 이자율"
+        },
+        {
+          "id": "D",
+          "text": "물가상승률"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "채권이 약속한 이자 조건이에요.",
+      "explanation": "쿠폰금리는 채권 액면금액을 기준으로 약정된 이자율입니다. 매입 가격에 따른 투자 수익률과 구분합니다.",
+      "sourceIds": [
+        "S02"
+      ]
+    },
+    {
+      "id": "BASIC-BOND-06",
+      "version": 1,
+      "topic": "채권",
+      "boardIndex": 2,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "같은 채권을 더 싸게 샀어요. 이자와 상환액이 같다면 만기 수익률은? (정상 상환·비용 없음)",
+      "options": [
+        {
+          "id": "A",
+          "text": "항상 0%다"
+        },
+        {
+          "id": "B",
+          "text": "반드시 낮아진다"
+        },
+        {
+          "id": "C",
+          "text": "매입 가격과 무관하다"
+        },
+        {
+          "id": "D",
+          "text": "더 높아진다"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "같은 금액을 받기 위해 쓴 돈이 줄었어요.",
+      "explanation": "받을 현금흐름이 같을 때 매입 가격이 낮으면 투자금 대비 만기 수익률은 높아집니다.",
+      "sourceIds": [
+        "S02"
+      ]
+    },
+    {
+      "id": "BASIC-BOND-07",
+      "version": 1,
+      "topic": "채권",
+      "boardIndex": 2,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "국채를 발행하는 주체는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "국가"
+        },
+        {
+          "id": "B",
+          "text": "일반 개인 투자자"
+        },
+        {
+          "id": "C",
+          "text": "모든 주식회사"
+        },
+        {
+          "id": "D",
+          "text": "투자 동호회"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "이름의 국을 생각해 보세요.",
+      "explanation": "국채는 국가가 자금 조달을 위해 발행하는 채권입니다.",
+      "sourceIds": [
+        "S02"
+      ]
+    },
+    {
+      "id": "BASIC-BOND-08",
+      "version": 1,
+      "topic": "채권",
+      "boardIndex": 2,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "액면금액 10만 원, 연 쿠폰금리 4%인 채권의 1년 세전 약정 이자는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "400원"
+        },
+        {
+          "id": "B",
+          "text": "4,000원"
+        },
+        {
+          "id": "C",
+          "text": "2,500원"
+        },
+        {
+          "id": "D",
+          "text": "4만 원"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "액면금액에 이율을 곱하세요.",
+      "explanation": "100,000 × 0.04 = 4,000원입니다.",
+      "sourceIds": [
+        "S02"
+      ]
+    },
+    {
+      "id": "BASIC-MATURITY-04",
+      "version": 1,
+      "topic": "만기",
+      "boardIndex": 4,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "6개월 뒤 등록금에 쓸 돈을 2년 만기 상품에 넣기 전 가장 살펴볼 것은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "상품 이름의 길이"
+        },
+        {
+          "id": "B",
+          "text": "은행 로고 색깔"
+        },
+        {
+          "id": "C",
+          "text": "돈이 필요한 시점과 만기의 일치 여부"
+        },
+        {
+          "id": "D",
+          "text": "통장 표지 디자인"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "돈을 언제 쓸지 먼저 생각해 보세요.",
+      "explanation": "자금 사용 시점보다 만기가 늦으면 중도해지가 필요할 수 있어 사용 일정과 상품 기간을 함께 살펴야 합니다.",
+      "sourceIds": [
+        "S03"
+      ]
+    },
+    {
+      "id": "BASIC-MATURITY-05",
+      "version": 1,
+      "topic": "만기",
+      "boardIndex": 4,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "예금 만기 후에도 같은 금리가 계속 붙는다고 생각해도 될까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "가입 금리가 영구 유지된다"
+        },
+        {
+          "id": "B",
+          "text": "만기 후에는 금리가 두 배다"
+        },
+        {
+          "id": "C",
+          "text": "원금이 자동으로 사라진다"
+        },
+        {
+          "id": "D",
+          "text": "만기 후 이율을 별도로 확인해야 한다"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "만기 후에는 적용 조건이 달라질 수 있어요.",
+      "explanation": "만기 이후 적용 이율과 처리 방식은 상품 약정에 따라 달라지므로 확인해야 합니다.",
+      "sourceIds": [
+        "S03"
+      ]
+    },
+    {
+      "id": "BASIC-MATURITY-06",
+      "version": 1,
+      "topic": "만기",
+      "boardIndex": 4,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "만기 자동 재예치 설정은 일반적으로 무엇을 뜻할까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "만기 자금을 약정 조건에 따라 다시 예치하는 것"
+        },
+        {
+          "id": "B",
+          "text": "원금을 주식으로 강제 교환하는 것"
+        },
+        {
+          "id": "C",
+          "text": "만기일을 없애는 것"
+        },
+        {
+          "id": "D",
+          "text": "이자를 매일 현금으로 찾는 것"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "재예치는 다시 맡긴다는 뜻이에요.",
+      "explanation": "자동 재예치는 만기 자금을 다시 예치하는 설정입니다. 재예치 금리와 대상 금액 등은 약정을 확인해야 합니다.",
+      "sourceIds": [
+        "S03"
+      ]
+    },
+    {
+      "id": "BASIC-MATURITY-07",
+      "version": 1,
+      "topic": "만기",
+      "boardIndex": 4,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "만기일이 서로 다른 예금에 돈을 나눠 넣는 방식의 목적은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "모든 예금의 수익을 보장하기"
+        },
+        {
+          "id": "B",
+          "text": "필요한 시점마다 자금을 나눠 확보하기"
+        },
+        {
+          "id": "C",
+          "text": "세금을 무조건 없애기"
+        },
+        {
+          "id": "D",
+          "text": "중도해지 조건을 없애기"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "한 번에 전부 만기가 오지 않도록 해요.",
+      "explanation": "만기를 분산하면 일부 자금을 순차적으로 사용할 수 있습니다. 수익이나 중도해지 면제를 보장하는 방식은 아닙니다.",
+      "sourceIds": [
+        "S03"
+      ]
+    },
+    {
+      "id": "BASIC-MATURITY-08",
+      "version": 1,
+      "topic": "만기",
+      "boardIndex": 4,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "예금 만기까지 12개월 중 9개월이 지났어요. 남은 기간은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "9개월"
+        },
+        {
+          "id": "B",
+          "text": "12개월"
+        },
+        {
+          "id": "C",
+          "text": "3개월"
+        },
+        {
+          "id": "D",
+          "text": "21개월"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "전체 기간에서 지난 기간을 빼세요.",
+      "explanation": "12 − 9 = 3개월입니다.",
+      "sourceIds": [
+        "S03"
+      ]
+    },
+    {
+      "id": "BASIC-COMPOUND-04",
+      "version": 1,
+      "topic": "복리",
+      "boardIndex": 5,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "복리 계산에서 이자를 원금에 더하는 간격을 무엇이라 할까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "배당 기준일"
+        },
+        {
+          "id": "B",
+          "text": "대출 한도"
+        },
+        {
+          "id": "C",
+          "text": "환율"
+        },
+        {
+          "id": "D",
+          "text": "복리 주기"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "얼마나 자주 이자를 합치는지를 뜻해요.",
+      "explanation": "복리 주기는 이자를 원금에 더해 이후 이자 계산에 반영하는 간격입니다.",
+      "sourceIds": [
+        "S04"
+      ]
+    },
+    {
+      "id": "BASIC-COMPOUND-05",
+      "version": 1,
+      "topic": "복리",
+      "boardIndex": 5,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "같은 양의 연 명목금리라면 연 1회보다 월 1회 복리가 유리한 이유는? (다른 조건 동일)",
+      "options": [
+        {
+          "id": "A",
+          "text": "이자가 더 자주 원금에 합쳐지기 때문"
+        },
+        {
+          "id": "B",
+          "text": "원금을 보장하지 않기 때문"
+        },
+        {
+          "id": "C",
+          "text": "세금이 자동 면제되기 때문"
+        },
+        {
+          "id": "D",
+          "text": "매달 원금이 사라지기 때문"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "이자가 다음 이자를 만드는 시점이 빨라져요.",
+      "explanation": "같은 양의 명목금리에서 복리 주기가 짧아지면 이자가 더 자주 재투자되어 유효 수익률이 높아집니다.",
+      "sourceIds": [
+        "S04"
+      ]
+    },
+    {
+      "id": "BASIC-COMPOUND-06",
+      "version": 1,
+      "topic": "복리",
+      "boardIndex": 5,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "이자를 매번 전액 인출하면 그 이자에 대한 복리 효과는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "인출한 이자가 자동 두 배가 된다"
+        },
+        {
+          "id": "B",
+          "text": "인출한 이자에는 더 이상 생기지 않는다"
+        },
+        {
+          "id": "C",
+          "text": "인출할수록 반드시 커진다"
+        },
+        {
+          "id": "D",
+          "text": "기간과 무관하게 유지된다"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "이자가 계좌에 남아 있어야 재투자돼요.",
+      "explanation": "인출한 이자는 해당 계좌의 이후 이자 계산에 포함되지 않으므로 그 금액에 대한 복리 효과가 사라집니다.",
+      "sourceIds": [
+        "S04"
+      ]
+    },
+    {
+      "id": "BASIC-COMPOUND-07",
+      "version": 1,
+      "topic": "복리",
+      "boardIndex": 5,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "양의 일정한 금리로 복리 저축할 때 시작을 일찍 하면 좋은 이유는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "원금이 필요 없어지기 때문"
+        },
+        {
+          "id": "B",
+          "text": "모든 투자 위험이 없어지기 때문"
+        },
+        {
+          "id": "C",
+          "text": "이자가 재투자될 기간이 길어지기 때문"
+        },
+        {
+          "id": "D",
+          "text": "이자율이 자동 두 배가 되기 때문"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "복리는 시간이 쌓일수록 반복돼요.",
+      "explanation": "다른 조건이 같다면 일찍 시작할수록 이자가 다시 이자를 만드는 기간을 더 확보할 수 있습니다.",
+      "sourceIds": [
+        "S04"
+      ]
+    },
+    {
+      "id": "BASIC-COMPOUND-08",
+      "version": 1,
+      "topic": "복리",
+      "boardIndex": 5,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "연 복리 계좌에 현재 11만 원이 있어요. 다음 1년 금리가 10%라면 다음 해 이자는? (입출금·세금 없음)",
+      "options": [
+        {
+          "id": "A",
+          "text": "1,000원"
+        },
+        {
+          "id": "B",
+          "text": "1만 원"
+        },
+        {
+          "id": "C",
+          "text": "11만 원"
+        },
+        {
+          "id": "D",
+          "text": "1만 1,000원"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "다음 해 시작 잔액 전체에 금리를 적용해요.",
+      "explanation": "110,000 × 0.1 = 11,000원입니다. 현재 잔액 전체가 다음 기간의 이자 계산 기준이 됩니다.",
+      "sourceIds": [
+        "S04"
+      ]
+    },
+    {
+      "id": "BASIC-DIVIDEND-04",
+      "version": 1,
+      "topic": "배당",
+      "boardIndex": 6,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "현금배당과 주식배당의 가장 큰 차이는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "지급 수단이 현금인지 주식인지다"
+        },
+        {
+          "id": "B",
+          "text": "모두 예금 이자다"
+        },
+        {
+          "id": "C",
+          "text": "주식배당은 반드시 현금으로 지급된다"
+        },
+        {
+          "id": "D",
+          "text": "현금배당은 대출이다"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "무엇으로 받는지 비교해 보세요.",
+      "explanation": "현금배당은 현금으로, 주식배당은 주식으로 지급하는 배당입니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-DIVIDEND-05",
+      "version": 1,
+      "topic": "배당",
+      "boardIndex": 6,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "배당수익률을 계산하는 기본 방법은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "주가 × 발행주식 수"
+        },
+        {
+          "id": "B",
+          "text": "주당 연간 배당금 ÷ 주가 × 100"
+        },
+        {
+          "id": "C",
+          "text": "매출 ÷ 직원 수"
+        },
+        {
+          "id": "D",
+          "text": "부채 − 자산"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "배당금을 주가와 비교해요.",
+      "explanation": "배당수익률은 주당 연간 배당금을 기준 주가로 나눈 비율입니다. 주가 기준 시점도 확인해야 합니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-DIVIDEND-06",
+      "version": 1,
+      "topic": "배당",
+      "boardIndex": 6,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "배당금을 받았지만 주가가 더 크게 하락했어요. 전체 투자 결과는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "배당을 받으면 언제나 이익이다"
+        },
+        {
+          "id": "B",
+          "text": "배당금만큼 주가가 반드시 오른다"
+        },
+        {
+          "id": "C",
+          "text": "배당을 받아도 손실일 수 있다"
+        },
+        {
+          "id": "D",
+          "text": "손익 계산이 불가능하다"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "배당과 주가 변동을 합쳐 보세요.",
+      "explanation": "전체 수익은 배당과 주가 변동 등을 함께 반영합니다. 배당보다 가격 하락 손실이 크면 전체 손실일 수 있습니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-DIVIDEND-07",
+      "version": 1,
+      "topic": "배당",
+      "boardIndex": 6,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "배당수익률이 갑자기 높아졌어요. 배당금은 그대로라면 가능한 이유는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "주가가 반드시 상승했기 때문"
+        },
+        {
+          "id": "B",
+          "text": "발행주식 수가 반드시 두 배라서"
+        },
+        {
+          "id": "C",
+          "text": "배당금이 반드시 사라져서"
+        },
+        {
+          "id": "D",
+          "text": "주가가 하락했기 때문"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "분자가 같을 때 분모가 작아지면 어떻게 될까요?",
+      "explanation": "배당금이 일정할 때 주가가 낮아지면 배당수익률은 높아집니다. 높은 비율만으로 안전한 투자를 뜻하지는 않습니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-DIVIDEND-08",
+      "version": 1,
+      "topic": "배당",
+      "boardIndex": 6,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "주가 1만 원, 주당 연간 배당금 300원이라면 배당수익률은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "3%"
+        },
+        {
+          "id": "B",
+          "text": "0.3%"
+        },
+        {
+          "id": "C",
+          "text": "30%"
+        },
+        {
+          "id": "D",
+          "text": "300%"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "300원을 1만 원으로 나누세요.",
+      "explanation": "300 ÷ 10,000 × 100 = 3%입니다.",
+      "sourceIds": [
+        "S01"
+      ]
+    },
+    {
+      "id": "BASIC-DEPOSIT-04",
+      "version": 1,
+      "topic": "예금",
+      "boardIndex": 8,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "이자에서 세금을 떼기 전 금액을 무엇이라고 할까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "세후 이자"
+        },
+        {
+          "id": "B",
+          "text": "세전 이자"
+        },
+        {
+          "id": "C",
+          "text": "대출 잔액"
+        },
+        {
+          "id": "D",
+          "text": "평가 손실"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "세금 처리 전후를 구분해 보세요.",
+      "explanation": "세전 이자는 세금을 공제하기 전의 이자이며 실제 수령 이자와 다를 수 있습니다.",
+      "sourceIds": [
+        "S05"
+      ]
+    },
+    {
+      "id": "BASIC-DEPOSIT-05",
+      "version": 1,
+      "topic": "예금",
+      "boardIndex": 8,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "갑작스러운 생활비를 대비한 돈을 둘 때 중요한 특성은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "통장 이름의 길이"
+        },
+        {
+          "id": "B",
+          "text": "상품 포장의 색상"
+        },
+        {
+          "id": "C",
+          "text": "필요할 때 꺼내 쓰기 쉬운 정도"
+        },
+        {
+          "id": "D",
+          "text": "은행 광고 모델"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "급하게 돈이 필요할 수 있어요.",
+      "explanation": "비상자금은 필요할 때 사용할 수 있어야 하므로 인출 편의성과 제한 조건을 함께 고려합니다.",
+      "sourceIds": [
+        "S05"
+      ]
+    },
+    {
+      "id": "BASIC-DEPOSIT-06",
+      "version": 1,
+      "topic": "예금",
+      "boardIndex": 8,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "금융기관의 예금 금리에서 연이라는 말은 어떤 기간의 기준일까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "1일"
+        },
+        {
+          "id": "B",
+          "text": "1개월"
+        },
+        {
+          "id": "C",
+          "text": "10년"
+        },
+        {
+          "id": "D",
+          "text": "1년"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "연간이라는 표현을 떠올려 보세요.",
+      "explanation": "연 금리는 1년을 기준으로 표시한 금리입니다. 실제 이자는 예치 기간과 계산 방식에 따라 달라집니다.",
+      "sourceIds": [
+        "S05"
+      ]
+    },
+    {
+      "id": "BASIC-DEPOSIT-07",
+      "version": 1,
+      "topic": "예금",
+      "boardIndex": 8,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "100만 원을 연 4% 단리로 정확히 반년 맡기면 세전 이자는? (반년은 0.5년)",
+      "options": [
+        {
+          "id": "A",
+          "text": "2만 원"
+        },
+        {
+          "id": "B",
+          "text": "4만 원"
+        },
+        {
+          "id": "C",
+          "text": "8만 원"
+        },
+        {
+          "id": "D",
+          "text": "40만 원"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "1년 이자의 절반을 계산해 보세요.",
+      "explanation": "1,000,000 × 0.04 × 0.5 = 20,000원입니다.",
+      "sourceIds": [
+        "S05"
+      ]
+    },
+    {
+      "id": "BASIC-DEPOSIT-08",
+      "version": 1,
+      "topic": "예금",
+      "boardIndex": 8,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "같은 세전 이자라도 세금이 부과되는 상품의 실제 수령 이자는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "세전 이자보다 반드시 많다"
+        },
+        {
+          "id": "B",
+          "text": "세전 이자보다 적다"
+        },
+        {
+          "id": "C",
+          "text": "세전 이자의 두 배다"
+        },
+        {
+          "id": "D",
+          "text": "원금 전체와 같다"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "세금은 이자에서 공제돼요.",
+      "explanation": "이자에 세금이 부과되면 그 금액을 공제한 세후 이자를 수령합니다.",
+      "sourceIds": [
+        "S05"
+      ]
+    },
+    {
+      "id": "BASIC-INSTALLMENT-04",
+      "version": 1,
+      "topic": "적금",
+      "boardIndex": 9,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "정해진 한도 안에서 납입 금액과 시기를 비교적 자유롭게 정하는 적금은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "정액적립식 적금"
+        },
+        {
+          "id": "B",
+          "text": "만기일시상환 대출"
+        },
+        {
+          "id": "C",
+          "text": "자유적립식 적금"
+        },
+        {
+          "id": "D",
+          "text": "현금배당"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "매달 같은 금액을 꼭 넣는 방식과 비교해 보세요.",
+      "explanation": "자유적립식 적금은 상품의 한도와 약정 안에서 납입액과 시기를 정할 수 있는 방식입니다.",
+      "sourceIds": [
+        "S06"
+      ]
+    },
+    {
+      "id": "BASIC-INSTALLMENT-05",
+      "version": 1,
+      "topic": "적금",
+      "boardIndex": 9,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "정액적립식 적금 자동이체일을 월급일 직후로 정하는 목적은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "약정 금리를 무조건 올리기"
+        },
+        {
+          "id": "B",
+          "text": "중도해지 불이익을 없애기"
+        },
+        {
+          "id": "C",
+          "text": "납입 횟수를 자동 두 배로 만들기"
+        },
+        {
+          "id": "D",
+          "text": "소비 전에 저축할 돈을 확보하기"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "먼저 저축하고 남은 돈을 쓰는 방식이에요.",
+      "explanation": "수입이 생긴 직후 저축하면 생활비로 모두 쓰기 전에 계획한 저축액을 확보하는 데 도움이 됩니다.",
+      "sourceIds": [
+        "S06"
+      ]
+    },
+    {
+      "id": "BASIC-INSTALLMENT-06",
+      "version": 1,
+      "topic": "적금",
+      "boardIndex": 9,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "월 납입액을 정할 때 가장 먼저 고려할 것은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "필수 지출 후 꾸준히 낼 수 있는 금액"
+        },
+        {
+          "id": "B",
+          "text": "친구가 납입하는 최대 금액"
+        },
+        {
+          "id": "C",
+          "text": "가장 비싼 통장 디자인"
+        },
+        {
+          "id": "D",
+          "text": "상품 이름의 글자 수"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "끝까지 유지할 수 있어야 해요.",
+      "explanation": "소득과 필수 지출을 고려해 지속 가능한 금액을 정하면 납입 부담과 중도해지 가능성을 줄이는 데 도움이 됩니다.",
+      "sourceIds": [
+        "S06"
+      ]
+    },
+    {
+      "id": "BASIC-INSTALLMENT-07",
+      "version": 1,
+      "topic": "적금",
+      "boardIndex": 9,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "60만 원을 모으려고 매달 10만 원씩 적금에 넣어요. 이자를 제외하면 필요한 납입 횟수는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "3회"
+        },
+        {
+          "id": "B",
+          "text": "6회"
+        },
+        {
+          "id": "C",
+          "text": "10회"
+        },
+        {
+          "id": "D",
+          "text": "60회"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "목표 금액을 회당 납입액으로 나누세요.",
+      "explanation": "600,000 ÷ 100,000 = 6회입니다.",
+      "sourceIds": [
+        "S06"
+      ]
+    },
+    {
+      "id": "BASIC-INSTALLMENT-08",
+      "version": 1,
+      "topic": "적금",
+      "boardIndex": 9,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "적금 자동이체가 실패했어요. 가장 적절한 행동은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "반드시 납입된 것으로 생각하기"
+        },
+        {
+          "id": "B",
+          "text": "대출로 자동 전환됐다고 생각하기"
+        },
+        {
+          "id": "C",
+          "text": "잔액과 납입 인정·우대 조건을 확인하기"
+        },
+        {
+          "id": "D",
+          "text": "만기가 자동 연장됐다고 단정하기"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "실제 납입 여부와 상품 조건을 확인해요.",
+      "explanation": "잔액 부족 등 실패 원인을 확인하고 납입 누락이 만기 이자나 우대 조건에 미치는 영향을 상품 약정으로 확인해야 합니다.",
+      "sourceIds": [
+        "S06"
+      ]
+    },
+    {
+      "id": "BASIC-LOAN-04",
+      "version": 1,
+      "topic": "대출",
+      "boardIndex": 11,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "변동금리 대출의 특징은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "기간 내 금리가 반드시 고정된다"
+        },
+        {
+          "id": "B",
+          "text": "이자가 항상 없다"
+        },
+        {
+          "id": "C",
+          "text": "원금을 갚지 않아도 된다"
+        },
+        {
+          "id": "D",
+          "text": "약정에 따라 적용 금리가 바뀔 수 있다"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "고정금리와 비교해 보세요.",
+      "explanation": "변동금리는 약정된 기준금리와 조정 주기 등에 따라 적용 금리가 달라질 수 있습니다.",
+      "sourceIds": [
+        "S07"
+      ]
+    },
+    {
+      "id": "BASIC-LOAN-05",
+      "version": 1,
+      "topic": "대출",
+      "boardIndex": 11,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "원리금에서 리금의 리가 뜻하는 것은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "이자"
+        },
+        {
+          "id": "B",
+          "text": "주식"
+        },
+        {
+          "id": "C",
+          "text": "담보"
+        },
+        {
+          "id": "D",
+          "text": "예금"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "원금과 함께 갚는 비용이에요.",
+      "explanation": "원리금은 빌린 원금과 그에 대한 이자를 합친 말입니다.",
+      "sourceIds": [
+        "S07"
+      ]
+    },
+    {
+      "id": "BASIC-LOAN-06",
+      "version": 1,
+      "topic": "대출",
+      "boardIndex": 11,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "상환 능력을 판단할 때 중요한 것은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "승인 가능한 최대 한도만"
+        },
+        {
+          "id": "B",
+          "text": "소득에서 생활비를 뺀 뒤 감당할 상환액"
+        },
+        {
+          "id": "C",
+          "text": "광고 문구의 길이"
+        },
+        {
+          "id": "D",
+          "text": "금융기관 로고 색깔"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "실제로 매달 갚을 여유를 따져 보세요.",
+      "explanation": "대출 한도와 별개로 소득과 필수 지출을 고려해 원리금을 지속적으로 갚을 수 있는지 확인해야 합니다.",
+      "sourceIds": [
+        "S07"
+      ]
+    },
+    {
+      "id": "BASIC-LOAN-07",
+      "version": 1,
+      "topic": "대출",
+      "boardIndex": 11,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "담보대출의 담보는 어떤 역할을 할까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "이자를 반드시 없애는 수단"
+        },
+        {
+          "id": "B",
+          "text": "원금 상환을 면제하는 수단"
+        },
+        {
+          "id": "C",
+          "text": "채무 불이행 때 상환을 확보하는 수단"
+        },
+        {
+          "id": "D",
+          "text": "금융기관의 광고 수단"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "갚지 못할 경우와 관련 있어요.",
+      "explanation": "담보는 채무를 이행하지 못할 때 채권자가 상환을 확보하기 위한 수단입니다. 담보가 있어도 상환 의무는 유지됩니다.",
+      "sourceIds": [
+        "S07"
+      ]
+    },
+    {
+      "id": "BASIC-LOAN-08",
+      "version": 1,
+      "topic": "대출",
+      "boardIndex": 11,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "이번 달 갚을 원금이 5만 원, 이자가 1만 원이라면 원리금 합계는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "4만 원"
+        },
+        {
+          "id": "B",
+          "text": "5만 원"
+        },
+        {
+          "id": "C",
+          "text": "50만 원"
+        },
+        {
+          "id": "D",
+          "text": "6만 원"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "원금과 이자를 더하세요.",
+      "explanation": "50,000 + 10,000 = 60,000원입니다.",
+      "sourceIds": [
+        "S07"
+      ]
+    },
+    {
+      "id": "BASIC-ASSET-04",
+      "version": 1,
+      "topic": "자산",
+      "boardIndex": 12,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "유동성이 높다는 말의 의미는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "큰 손실 없이 현금으로 바꾸기 쉽다"
+        },
+        {
+          "id": "B",
+          "text": "가격이 반드시 상승한다"
+        },
+        {
+          "id": "C",
+          "text": "부채가 전혀 없다"
+        },
+        {
+          "id": "D",
+          "text": "세금이 항상 없다"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "급하게 돈이 필요할 때를 생각해 보세요.",
+      "explanation": "유동성은 자산을 현금으로 전환하기 쉬운 정도입니다. 수익성이나 원금 보장과는 다른 개념입니다.",
+      "sourceIds": [
+        "S08",
+        "S09"
+      ]
+    },
+    {
+      "id": "BASIC-ASSET-05",
+      "version": 1,
+      "topic": "자산",
+      "boardIndex": 12,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "부동산처럼 만지거나 볼 수 있는 실물 형태의 자산은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "대출 이자"
+        },
+        {
+          "id": "B",
+          "text": "실물자산"
+        },
+        {
+          "id": "C",
+          "text": "현금배당"
+        },
+        {
+          "id": "D",
+          "text": "신용 한도"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "물리적 형태가 있어요.",
+      "explanation": "부동산과 같은 실물 형태의 자산을 실물자산이라고 합니다.",
+      "sourceIds": [
+        "S08",
+        "S09"
+      ]
+    },
+    {
+      "id": "BASIC-ASSET-06",
+      "version": 1,
+      "topic": "자산",
+      "boardIndex": 12,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "현금 20만 원으로 가격 20만 원의 물건을 샀어요. 그 물건을 자산으로 같은 금액 평가한다면 총자산은? (비용 없음)",
+      "options": [
+        {
+          "id": "A",
+          "text": "20만 원 늘어난다"
+        },
+        {
+          "id": "B",
+          "text": "40만 원 늘어난다"
+        },
+        {
+          "id": "C",
+          "text": "변하지 않는다"
+        },
+        {
+          "id": "D",
+          "text": "반드시 0원이 된다"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "현금이 다른 자산으로 바뀐 거래예요.",
+      "explanation": "현금 20만 원이 같은 가치의 물건으로 바뀌었으므로 총자산은 그대로입니다. 실제 가치는 이후 달라질 수 있습니다.",
+      "sourceIds": [
+        "S08",
+        "S09"
+      ]
+    },
+    {
+      "id": "BASIC-ASSET-07",
+      "version": 1,
+      "topic": "자산",
+      "boardIndex": 12,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "생활비를 관리하기 위해 자산 목록과 함께 기록하면 좋은 것은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "좋아하는 브랜드만"
+        },
+        {
+          "id": "B",
+          "text": "은행 광고 횟수"
+        },
+        {
+          "id": "C",
+          "text": "휴대전화 색상"
+        },
+        {
+          "id": "D",
+          "text": "갚아야 할 부채 목록"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "재무 상태의 양쪽을 모두 보세요.",
+      "explanation": "자산과 부채를 함께 기록해야 재무 상태와 상환 부담을 파악할 수 있습니다.",
+      "sourceIds": [
+        "S08",
+        "S09"
+      ]
+    },
+    {
+      "id": "BASIC-ASSET-08",
+      "version": 1,
+      "topic": "자산",
+      "boardIndex": 12,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "예금 30만 원, 현금 10만 원, 현재 평가액 20만 원의 펀드가 있어요. 총자산은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "60만 원"
+        },
+        {
+          "id": "B",
+          "text": "20만 원"
+        },
+        {
+          "id": "C",
+          "text": "40만 원"
+        },
+        {
+          "id": "D",
+          "text": "50만 원"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "각 자산의 현재 금액을 합해 보세요.",
+      "explanation": "300,000 + 100,000 + 200,000 = 600,000원입니다.",
+      "sourceIds": [
+        "S08",
+        "S09"
+      ]
+    },
+    {
+      "id": "BASIC-FUND-04",
+      "version": 1,
+      "topic": "펀드",
+      "boardIndex": 13,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "지수를 따라가도록 운용하는 펀드는?",
+      "options": [
+        {
+          "id": "A",
+          "text": "정기적금"
+        },
+        {
+          "id": "B",
+          "text": "인덱스 펀드"
+        },
+        {
+          "id": "C",
+          "text": "보통예금"
+        },
+        {
+          "id": "D",
+          "text": "담보대출"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "시장 지수의 움직임을 추종해요.",
+      "explanation": "인덱스 펀드는 특정 지수의 수익률을 추종하는 것을 목표로 운용합니다.",
+      "sourceIds": [
+        "S10"
+      ]
+    },
+    {
+      "id": "BASIC-FUND-05",
+      "version": 1,
+      "topic": "펀드",
+      "boardIndex": 13,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "펀드의 보수가 투자자 수익에 미치는 영향은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "항상 수익을 두 배로 만든다"
+        },
+        {
+          "id": "B",
+          "text": "원금을 자동 보장한다"
+        },
+        {
+          "id": "C",
+          "text": "비용이므로 수익을 줄이는 요인이다"
+        },
+        {
+          "id": "D",
+          "text": "어떤 경우에도 영향이 없다"
+        }
+      ],
+      "correctOptionId": "C",
+      "hint": "운용 등에 드는 비용이에요.",
+      "explanation": "펀드 보수와 비용은 투자 성과에서 차감되므로 같은 운용 성과라면 비용이 클수록 투자자가 얻는 수익은 줄어듭니다.",
+      "sourceIds": [
+        "S10"
+      ]
+    },
+    {
+      "id": "BASIC-FUND-06",
+      "version": 1,
+      "topic": "펀드",
+      "boardIndex": 13,
+      "type": "scenario",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "투자설명서에서 확인해야 할 내용으로 적절한 것은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "광고 모델의 취미"
+        },
+        {
+          "id": "B",
+          "text": "판매 직원의 휴가 일정"
+        },
+        {
+          "id": "C",
+          "text": "앱 아이콘 색상만"
+        },
+        {
+          "id": "D",
+          "text": "투자 대상·위험·비용·환매 조건"
+        }
+      ],
+      "correctOptionId": "D",
+      "hint": "가입 후 돈을 어떻게 운용하고 찾는지 보세요.",
+      "explanation": "투자설명서에는 투자 대상, 위험, 비용, 환매 조건 등 투자 판단에 필요한 정보가 담겨 있습니다.",
+      "sourceIds": [
+        "S10"
+      ]
+    },
+    {
+      "id": "BASIC-FUND-07",
+      "version": 1,
+      "topic": "펀드",
+      "boardIndex": 13,
+      "type": "concept",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "펀드 환매란 무엇일까요?",
+      "options": [
+        {
+          "id": "A",
+          "text": "보유 펀드의 상환을 청구해 돈을 돌려받는 것"
+        },
+        {
+          "id": "B",
+          "text": "예금 금리를 올리는 것"
+        },
+        {
+          "id": "C",
+          "text": "회사의 주주총회에 참석하는 것"
+        },
+        {
+          "id": "D",
+          "text": "대출 한도를 늘리는 것"
+        }
+      ],
+      "correctOptionId": "A",
+      "hint": "가입한 펀드에서 자금을 회수하는 과정이에요.",
+      "explanation": "환매는 보유한 펀드 지분의 상환을 청구하는 것입니다. 지급 시점과 제한은 상품에 따라 다릅니다.",
+      "sourceIds": [
+        "S10"
+      ]
+    },
+    {
+      "id": "BASIC-FUND-08",
+      "version": 1,
+      "topic": "펀드",
+      "boardIndex": 13,
+      "type": "calculation",
+      "difficulty": "기초",
+      "timeLimitSeconds": 20,
+      "question": "추가 입출금 없이 펀드 평가액이 10만 원에서 10만 5,000원이 됐어요. 비용·세금 제외 수익률은?",
+      "options": [
+        {
+          "id": "A",
+          "text": "0.5%"
+        },
+        {
+          "id": "B",
+          "text": "5%"
+        },
+        {
+          "id": "C",
+          "text": "50%"
+        },
+        {
+          "id": "D",
+          "text": "105%"
+        }
+      ],
+      "correctOptionId": "B",
+      "hint": "늘어난 금액을 처음 투자액으로 나누세요.",
+      "explanation": "(105,000 − 100,000) ÷ 100,000 × 100 = 5%입니다.",
+      "sourceIds": [
+        "S10"
+      ]
+    }
+  ]
+}

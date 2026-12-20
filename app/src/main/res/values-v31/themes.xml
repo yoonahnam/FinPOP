@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FinPOP" parent="Theme.FinPOP.Base">
+        <item name="android:windowSplashScreenBackground">#FCFBF8</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/finpop_logo_inset</item>
+    </style>
+</resources>

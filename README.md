@@ -47,7 +47,7 @@ FinPOP은 금융 개념을 퀴즈와 보드게임으로 익히는 Android 앱입
 ```bash
 git clone https://github.com/yoonahnam/FinPOP.git
 cd FinPOP
-git switch develop
+git switch main
 ```
 
 Android Studio에서 저장소 루트 폴더를 엽니다.

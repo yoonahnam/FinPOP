@@ -265,6 +265,33 @@ internal fun QuizTicket(title: String, collapsed: Boolean = false, content: @Com
 }
 
 @Composable
+internal fun AiPopcornPortrait(happy: Boolean, tint: Color, accent: Color, neutral: Boolean = false) {
+    val portrait = when {
+        neutral -> R.drawable.popbot_idle
+        happy -> R.drawable.popbot_happy
+        else -> R.drawable.popbot_sad
+    }
+    Box(Modifier.size(width = 198.dp, height = 140.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val dot = if (happy) TicketGold else FinPopColors.Sky
+            drawCircle(dot, 4.dp.toPx(), Offset(size.width * .10f, size.height * .36f))
+            drawCircle(dot, 3.dp.toPx(), Offset(size.width * .91f, size.height * .63f))
+            drawCircle(accent.copy(alpha = .32f), 2.dp.toPx(), Offset(size.width * .14f, size.height * .69f))
+        }
+        if (happy) {
+            Text("✦", Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 10.dp),
+                color = TicketGold, fontSize = 25.sp)
+        }
+        Image(
+            painter = painterResource(portrait),
+            contentDescription = "AI 뱅커",
+            modifier = Modifier.size(132.dp).clip(CircleShape).background(tint)
+                .border(2.dp, accent.copy(alpha = .25f), CircleShape).padding(8.dp),
+        )
+    }
+}
+
+@Composable
 internal fun AiQuizResultPopup(tile: QuizTile, correct: Boolean, onConfirm: () -> Unit, busy: Boolean = false, timedOut: Boolean = false) {
     val success = correct && !timedOut
     val accent = if (success) Green else IncorrectInk
@@ -294,24 +321,7 @@ internal fun AiQuizResultPopup(tile: QuizTile, correct: Boolean, onConfirm: () -
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.size(width = 198.dp, height = 140.dp), contentAlignment = Alignment.Center) {
-                Canvas(Modifier.matchParentSize()) {
-                    val dot = if (success) TicketGold else FinPopColors.Sky
-                    drawCircle(dot, 4.dp.toPx(), Offset(size.width * .10f, size.height * .36f))
-                    drawCircle(dot, 3.dp.toPx(), Offset(size.width * .91f, size.height * .63f))
-                    drawCircle(accent.copy(alpha = .32f), 2.dp.toPx(), Offset(size.width * .14f, size.height * .69f))
-                }
-                if (success) {
-                    Text("✦", Modifier.align(Alignment.TopEnd).padding(top = 14.dp, end = 10.dp),
-                        color = TicketGold, fontSize = 25.sp)
-                }
-                Image(
-                    painter = painterResource(if (success) R.drawable.popbot_happy else R.drawable.popbot_sad),
-                    contentDescription = "AI 뱅커",
-                    modifier = Modifier.size(132.dp).clip(CircleShape).background(tint)
-                        .border(2.dp, accent.copy(alpha = .25f), CircleShape).padding(8.dp),
-                )
-            }
+            AiPopcornPortrait(success, tint, accent)
             Spacer(Modifier.height(8.dp))
             Text(message, color = accent, fontSize = 26.sp, fontWeight = FontWeight.Black,
                 textAlign = TextAlign.Center)
@@ -490,7 +500,7 @@ internal fun specialTileEvent(tileId: Int): SpecialTileEvent? = when (tileId) {
 @Composable
 internal fun SpecialTilePopup(event: SpecialTileEvent, onConfirm: () -> Unit, onClose: () -> Unit,
     enabled: Boolean = true, islandStatus: String = "1턴 대기", islandDescription: String? = null,
-    confirmLabel: String? = null, dismissible: Boolean = true) {
+    confirmLabel: String? = null, dismissible: Boolean = true, ai: Boolean = false) {
     val key = event == SpecialTileEvent.GoldenKey
     val title = if (key) "황금열쇠" else "무인도"
     val accent = if (key) Blue else Green
@@ -505,6 +515,12 @@ internal fun SpecialTilePopup(event: SpecialTileEvent, onConfirm: () -> Unit, on
         onClose = { if (enabled && dismissible) onClose() },
         showClose = enabled && dismissible,
     ) {
+        if (ai) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                AiPopcornPortrait(false, Color(0xFFDCF7EE), Green)
+                Text("AI 무인도 도착", color = Green, fontSize = 23.sp, fontWeight = FontWeight.Black)
+            }
+        }
         Column(
             Modifier.fillMaxWidth().background(FinPopColors.PaleBlue, Corners).padding(13.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

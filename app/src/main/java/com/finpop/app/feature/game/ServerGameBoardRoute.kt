@@ -43,6 +43,7 @@ private fun ReceiptLine(label: String, gold: Int, change: Boolean = false, total
 /** 팀원이 만든 보드와 티켓 팝업에 서버 상태·콜백만 연결합니다. */
 @Composable
 fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage: (String) -> Unit, onLogout: (() -> Unit)? = null,
+    preparingMatch: Boolean = false,
     goldenKeyOverlay: (@Composable (GameGoldenKeyUiState, GameGoldenKeyActions) -> Unit)? = null,
     onNewGame: () -> Unit = { store.startNewGame() },
     onTabSelected: ((com.finpop.app.ui.component.MainTab) -> Unit)? = null) {
@@ -61,6 +62,13 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
         onDispose { lifecycle?.removeObserver(observer); store.setForeground(false) }
     }
     val ui by store.state.collectAsState()
+    if (preparingMatch) {
+        // Keep the lifecycle observer active for abandonment and recovery, but never advance the previous board.
+        BackHandler(onBack = onExit)
+        FinPopLoadingScreen(message = "새 대결을 준비하고 있어요.", onExit = onExit)
+        SessionError(ui, store, onExit)
+        return
+    }
     val game = ui.game
     var goldenNow by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val goldenEvent = game?.pendingEvent
@@ -102,7 +110,12 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
         }
     }
     LaunchedEffect(game?.gameId, game?.stateVersion, ui.busy, ui.error,
-        ui.acknowledgedAiResult, ui.finishAfterPurchase, ui.foreground, ui.initiativeResult, ui.acknowledgedGoldenEvent, ui.startReward) {
+        ui.acknowledgedAiResult, ui.finishAfterPurchase, ui.foreground, ui.initiativeResult, ui.acknowledgedGoldenEvent, ui.startReward,
+        ui.aiPurchasedTileId, showMenu) {
+        if (game?.currentPlayerId == "P2" && game.phase == "TURN_REVIEW") {
+            if (showMenu) return@LaunchedEffect
+            delay(ui.aiReviewMillis())
+        }
         store.advance()
     }
     LaunchedEffect(ui.initiativeResult, ui.initiativeSecondsRemaining, ui.foreground, ui.busy, ui.error, game?.status) {
@@ -166,7 +179,8 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
         }
         val initiativeOpen = !ui.recovering && game.status == "ACTIVE" && (game.phase == "INITIATIVE_PENDING" || ui.initiativeResult != null)
         val goldenState = ui.goldenKeyUiState(goldenNow)
-        val islandStage = ui.islandPopupStage()
+        val aiIsland = ui.islandPopupStage("P2") == IslandPopupStage.Arrival
+        val islandStage = if (aiIsland) IslandPopupStage.Arrival else ui.islandPopupStage()
         val hasPopup = payment != null || ui.startReward != null || islandStage != null || goldenState != null || initiativeOpen || card != null || aiResult != null || ui.error != null || showMenu
         MainGameBoardScreen(
             state = game.toFinalBoardState(ui).copy(canRollDice = game.toFinalBoardState(ui).canRollDice && !hasPopup),
@@ -186,21 +200,27 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
                 if (islandStage != null && ui.startReward == null && ui.error == null && !showMenu && !confirmAbandon) {
                     val enabled = !ui.busy && ui.foreground && ui.pending == null
                     val resting = islandStage == IslandPopupStage.Rest
-                    val willRest = game.player("P1").islandWaitTurns > 0
+                    val willRest = game.player(if (aiIsland) "P2" else "P1").islandWaitTurns > 0
                     val confirm = {
                         if (enabled) {
-                            if (resting) store.skipIsland() else store.finishUserResult()
+                            when {
+                                aiIsland -> store.confirmAiIslandArrival()
+                                resting -> store.skipIsland()
+                                else -> store.finishUserResult()
+                            }
                         }
                     }
                     SpecialTilePopup(SpecialTileEvent.Island, onConfirm = confirm, onClose = {},
-                        enabled = enabled, dismissible = false,
+                        enabled = enabled, dismissible = false, ai = aiIsland,
                         islandStatus = if (resting || willRest) "1턴 대기" else "무인도 도착",
                         islandDescription = when {
+                            aiIsland && willRest -> "AI가 무인도에 도착해 다음 차례에 한 턴 쉬어요."
+                            aiIsland -> "AI가 무인도에 도착했어요. 남은 차례가 없어 추가 휴식은 없어요."
                             resting -> "이번 차례는 이동 없이 1턴을 소비합니다."
                             willRest -> "무인도에 도착했습니다. 현재 차례를 마치고 다음 내 차례에 1턴 쉽니다."
                             else -> "무인도에 도착했습니다. 남은 차례가 없어 추가 휴식은 없습니다."
                         },
-                        confirmLabel = if (resting) "휴식 확인하고 턴 넘기기" else "도착 확인하고 차례 마치기")
+                        confirmLabel = if (aiIsland) "확인하고 계속하기" else if (resting) "휴식 확인하고 턴 넘기기" else "도착 확인하고 차례 마치기")
                 }
                 // 팀원 티켓 디자인에 서버 상태와 콜백을 전달합니다.
                 if (goldenState != null && ui.startReward == null && ui.error == null && !showMenu) {
@@ -248,7 +268,7 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
         }
         if (startReward != null) {
             LaunchedEffect(startReward) {
-                delay(2000)
+                delay(3000)
                 store.dismissStartReward()
             }
             RewardTicket(
@@ -317,6 +337,11 @@ fun ServerGameBoardRoute(store: GameSessionStore, onExit: () -> Unit, onMessage:
             TicketAction("취소", { confirmAbandon = false })
         }
     }
+    SessionError(ui, store, onExit)
+}
+
+@Composable
+private fun SessionError(ui: GameSessionUi, store: GameSessionStore, onExit: () -> Unit) {
     ui.error?.let { message ->
         ErrorNoticePopup(
             title = "게임 요청을 처리하지 못했어요",

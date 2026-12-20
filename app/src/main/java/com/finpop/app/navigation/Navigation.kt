@@ -50,6 +50,7 @@ import com.finpop.app.data.user.UserRepository
 import com.finpop.app.feature.auth.LoginAction
 import com.finpop.app.feature.auth.LoginScreen
 import com.finpop.app.feature.game.GameSessionStore
+import com.finpop.app.feature.game.RuleBook
 import com.finpop.app.feature.game.ServerGameBoardRoute
 import com.finpop.app.feature.splash.SplashScreen
 import com.finpop.app.ui.component.ErrorNoticePopup
@@ -89,6 +90,8 @@ fun Navigation(
     var selectedCharacter by rememberSaveable { mutableStateOf("CHEESE") }
     var startMode by rememberSaveable { mutableStateOf("resume") }
     var characterRevision by remember { mutableIntStateOf(0) }
+    val rulesScope = rememberCoroutineScope()
+    var dismissedRulesFor by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun backToLobby() {
         if (!navController.popBackStack("lobby", inclusive = false)) {
@@ -121,6 +124,9 @@ fun Navigation(
             }
         }
     }
+
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    val requestLogout = { showLogoutDialog = true }
 
     NavHost(
         navController = navController,
@@ -219,6 +225,7 @@ fun Navigation(
             }
         }
         composable("lobby") {
+            val rulesFor = remember { AuthRepository.pendingRulesUserId() }
             var profile by remember { mutableStateOf<UserProfile?>(null) }
             var characters by remember { mutableStateOf<List<LobbyCharacter>>(emptyList()) }
             var hasActiveGame by remember { mutableStateOf(false) }
@@ -245,6 +252,20 @@ fun Navigation(
             if (BuildConfig.DEBUG) LaunchedEffect(loading, loadError) {
                 Log.d("FinPopStartup", "Lobby loading=$loading, error=${loadError != null}")
             }
+            rulesFor?.takeUnless { it == dismissedRulesFor }?.let { id ->
+                RuleBook(firstVisit = true) {
+                    dismissedRulesFor = id
+                    rulesScope.launch {
+                        try {
+                            AuthRepository.markRulesSeen(id)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            onMessage("규칙서 확인 기록을 저장하지 못했어요.")
+                        }
+                    }
+                }
+            }
             MainTabLayout(MainTab.Board, ::selectTab) { LobbyScreen(
                 nickname = profile?.nickname.orEmpty(),
                 walletGold = profile?.walletGold,
@@ -268,6 +289,7 @@ fun Navigation(
         }
         composable("mypage") {
             TemporaryMyPageRoute(
+                onLogout = requestLogout,
                 reloadKey = characterRevision,
                 editing = profileEditorOpen,
                 onEditingChange = { profileEditorOpen = it },
@@ -301,11 +323,6 @@ fun Navigation(
             })
         }
         composable("game-board") {
-            val context = LocalContext.current
-            val scope = rememberCoroutineScope()
-            var showLogoutDialog by remember { mutableStateOf(false) }
-            var signingOut by remember { mutableStateOf(false) }
-            var logoutError by remember { mutableStateOf<String?>(null) }
             var ready by remember { mutableStateOf(false) }
             var entryError by remember { mutableStateOf<String?>(null) }
             var attempt by remember { mutableIntStateOf(0) }
@@ -319,7 +336,9 @@ fun Navigation(
                 catch (_: Exception) { entryError = "사용자 정보를 불러오지 못했습니다. 다시 시도해 주세요." }
             }
             val gameUi by gameStore.state.collectAsState()
-            LaunchedEffect(ready, startMode, gameUi.game?.status, gameUi.busy, gameUi.pending) {
+            LaunchedEffect(ready, startMode, gameUi.game?.status, gameUi.busy, gameUi.pending,
+                gameUi.foreground, gameUi.error) {
+                if (!gameUi.foreground || gameUi.error != null) return@LaunchedEffect
                 if (!ready || startMode == "resume" || gameUi.busy || gameUi.pending != null) return@LaunchedEffect
                 when (gameUi.game?.status) {
                     "ACTIVE", "PAUSED" -> {
@@ -330,18 +349,16 @@ fun Navigation(
                         }
                     }
                     "FINISHED", "ABANDONED" -> {
-                        startMode = "resume"
+                        // Keep the board hidden until the server returns the new session.
+                        startMode = "new"
                         gameStore.startNewGame(selectedCharacter)
                     }
                     else -> Unit
                 }
             }
-            if (ready && gameUi.boundUserId != null) ServerGameBoardRoute(gameStore, onExit = {
+            if (ready && gameUi.boundUserId != null) ServerGameBoardRoute(gameStore, preparingMatch = startMode != "resume", onExit = {
                 backToLobby()
-            }, onMessage = onMessage, onLogout = {
-                logoutError = null
-                showLogoutDialog = true
-            }, onNewGame = {
+            }, onMessage = onMessage, onLogout = requestLogout, onNewGame = {
                 backToLobby()
             }, onTabSelected = ::selectTab)
             if (!ready) {
@@ -360,45 +377,55 @@ fun Navigation(
                     )
                 }
             }
-            if (showLogoutDialog) {
-                val signOut: () -> Unit = {
-                    signingOut = true
-                    logoutError = null
-                    scope.launch {
-                        try {
-                            AuthRepository.signOut(context)
-                            gameStore.clearUser()
-                            showLogoutDialog = false
-                            navController.navigate("login") {
-                                popUpTo(navController.graph.id) { inclusive = true }
-                                launchSingleTop = true
-                            }
-                            onMessage("로그아웃했어요")
-                        } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { logoutError = "로그아웃에 실패했습니다. 다시 시도해 주세요." }
-                        finally { signingOut = false }
+
+        }
+    }
+
+    if (showLogoutDialog) {
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+        var signingOut by remember { mutableStateOf(false) }
+        var logoutError by remember { mutableStateOf<String?>(null) }
+        val signOut: () -> Unit = signOut@{
+            if (signingOut) return@signOut
+            signingOut = true
+            logoutError = null
+            scope.launch {
+                try {
+                    AuthRepository.signOut(context)
+                    gameStore.clearUser()
+                    selectedCharacter = "CHEESE"
+                    startMode = "resume"
+                    profileEditorOpen = false
+                    showLogoutDialog = false
+                    navController.navigate("login") {
+                        popUpTo(navController.graph.id) { inclusive = true }
+                        launchSingleTop = true
                     }
-                }
-                val error = logoutError
-                if (error != null) {
-                    ErrorNoticePopup(
-                        title = "로그아웃하지 못했어요",
-                        message = error,
-                        retryLabel = "로그아웃 다시 시도",
-                        onRetry = signOut,
-                        secondaryLabel = "취소",
-                        onSecondary = { showLogoutDialog = false },
-                        onClose = { showLogoutDialog = false },
-                    )
-                } else {
-                    val close = { showLogoutDialog = false }
-                    TicketDialog("로그아웃", onClose = close.takeUnless { signingOut }) {
-                        TicketMessage("로그아웃할까요?\n게스트 계정은 로그아웃 후 다시 접근하지 못할 수 있습니다.")
-                        TicketAction(if (signingOut) "로그아웃 중…" else "로그아웃", signOut,
-                            primary = true, enabled = !signingOut)
-                        TicketAction("취소", close, enabled = !signingOut)
-                    }
-                }
+                    onMessage("로그아웃했어요")
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { logoutError = "로그아웃에 실패했습니다. 다시 시도해 주세요." }
+                finally { signingOut = false }
+            }
+        }
+        val error = logoutError
+        if (error != null) {
+            ErrorNoticePopup(
+                title = "로그아웃하지 못했어요",
+                message = error,
+                retryLabel = "로그아웃 다시 시도",
+                onRetry = signOut,
+                secondaryLabel = "취소",
+                onSecondary = { showLogoutDialog = false },
+                onClose = { showLogoutDialog = false },
+            )
+        } else {
+            val close = { showLogoutDialog = false }
+            TicketDialog("로그아웃", onClose = close.takeUnless { signingOut }) {
+                TicketMessage("로그아웃할까요?\n게스트 계정은 로그아웃 후 다시 접근하지 못할 수 있습니다.")
+                TicketAction(if (signingOut) "로그아웃 중…" else "로그아웃", signOut,
+                    primary = true, enabled = !signingOut)
+                TicketAction("취소", close, enabled = !signingOut)
             }
         }
     }

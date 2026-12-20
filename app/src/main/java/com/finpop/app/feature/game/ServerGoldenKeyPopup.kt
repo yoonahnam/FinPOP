@@ -13,6 +13,9 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.finpop.app.feature.quiz.EventTicket
+import com.finpop.app.feature.quiz.AiPopcornPortrait
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import com.finpop.app.feature.quiz.QuizButton
 import com.finpop.app.feature.quiz.TerritorySeizurePopup
 
@@ -59,8 +62,31 @@ internal fun ServerGoldenKeyPopup(state: GameGoldenKeyUiState, actions: GameGold
     }
     EventTicket(title = "황금열쇠", subtitle = "SPECIAL MARKET PASS NO. 704",
         stamp = "*GOLD-KEY-2026*", onClose = confirm, showClose = state.canConfirm) {
+        if ((pending?.playerId ?: result?.playerId) == "P2") {
+            val noTarget = result?.selectionMode == "NO_TARGET"
+            val target = result?.targetTileId?.let { quizTile(toBoardTileId(it))?.title }
+            val message = when {
+                pending != null -> "AI가 대상 칸을 고르고 있어요."
+                noTarget -> "대상 칸이 없어 소유권이 바뀌지 않았어요."
+                type == "STEAL_TILE" -> "AI가 ${target ?: "상대"} 칸을 빼앗았어요."
+                type == "RETURN_TILE" -> "AI가 ${target ?: "보유"} 칸을 반납했어요."
+                type == "MOVE_ISLAND" -> "AI가 무인도로 이동했어요."
+                type == "MOVE_START" -> "AI가 출발점으로 이동했어요."
+                else -> "AI가 황금열쇠를 뽑았어요."
+            }
+            AiGoldenPortrait(title, happy = type == "STEAL_TILE" || type == "MOVE_START",
+                neutral = pending != null || noTarget)
+            Text(message, Modifier.fillMaxWidth().background(FinPopColors.PaleBlue, RoundedCornerShape(6.dp))
+                .padding(12.dp), color = FinPopColors.Ink, textAlign = TextAlign.Center)
+            if (result != null) {
+                if (result.amount > 0) Text("+${result.amount}G", Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center, color = FinPopColors.Blue, fontSize = 28.sp, fontWeight = FontWeight.Black)
+                QuizButton("확인하고 계속하기", filled = true, enabled = state.canConfirm, onClick = confirm)
+            }
+            return@EventTicket
+        }
         Text(title, fontSize = 24.sp, fontWeight = FontWeight.Black)
-        Text(if ((pending?.playerId ?: result?.playerId) == "P2") "AI의 이벤트" else "나의 이벤트")
+        Text("나의 이벤트")
         if (pending != null) {
             state.secondsRemaining?.let { Text("남은 시간: ${it}초") }
         } else if (result != null) {
@@ -79,6 +105,15 @@ internal fun ServerGoldenKeyPopup(state: GameGoldenKeyUiState, actions: GameGold
 }
 
 @Composable
+private fun AiGoldenPortrait(title: String, happy: Boolean, neutral: Boolean = false) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        AiPopcornPortrait(happy, Color(0xFFFFF2C9), FinPopColors.Blue, neutral)
+        Text("AI · $title", color = FinPopColors.Blue, fontSize = 22.sp,
+            fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
 internal fun RewardTicket(
     goldenKey: Boolean, ai: Boolean, amount: Int, enabled: Boolean = true, onConfirm: () -> Unit,
 ) {
@@ -92,6 +127,7 @@ internal fun RewardTicket(
         iconColor = colors.Cream,
         showClose = enabled, onClose = { if (enabled) onConfirm() },
     ) {
+        if (ai && goldenKey) AiGoldenPortrait("황금열쇠 보상", happy = true)
         Column(
             Modifier.fillMaxWidth().background(colors.PaleBlue, RoundedCornerShape(6.dp)).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),

@@ -27,9 +27,23 @@ import com.finpop.app.ui.component.TicketMessage
 import kotlin.math.roundToInt
 
 @Composable
-internal fun rememberMenuOpener(): () -> Unit {
+internal fun rememberMenuOpener(onLogout: (() -> Unit)? = null): () -> Unit {
     var open by rememberSaveable { mutableStateOf(false) }
-    if (open) TicketDialog("메뉴", onClose = { open = false }) { SoundAndRules() }
+    if (open) TicketDialog("메뉴", onClose = { open = false }) {
+        SoundAndRules()
+        if (onLogout != null) {
+            HorizontalDivider(color = C.Line)
+            TextButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    open = false
+                    onLogout()
+                },
+            ) {
+                Text("로그아웃", color = C.Muted, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
     return { open = true }
 }
 
@@ -112,8 +126,13 @@ private fun SoundControl(bgm: Boolean) {
 }
 
 @Composable
-private fun RuleBook(close: () -> Unit) {
+internal fun RuleBook(firstVisit: Boolean = false, close: () -> Unit) {
     TicketDialog("금융 보드게임 규칙서", onClose = close) {
+        if (firstVisit) {
+            TextButton(onClick = close, modifier = Modifier.fillMaxWidth()) {
+                Text("건너뛰기 · 메뉴에서 다시 보기")
+            }
+        }
         Text("FINPOP 게임 가이드", color = C.DeepBlue, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
         TicketMessage("시작 자산 700G   ·   진행 제한 7턴\n출발 보상 +200G   ·   승리 리워드 +10P")
         RuleHeading("게임 진행 순서")

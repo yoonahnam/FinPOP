@@ -37,6 +37,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -143,6 +145,7 @@ fun openArticle(context: Context, url: String): Boolean {
     return true
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewsScreen(
     state: NewsUiState,
@@ -171,86 +174,100 @@ fun NewsScreen(
             "Economy News", onMenuClick = rememberMenuOpener(),
             leadingIcon = { MainChromeIcon("news", FinPopColors.Blue, Modifier.size(32.dp)) },
         )
-        LazyColumn(
-            state = listState,
-            modifier = Modifier.weight(1f).fillMaxWidth().background(FinPopColors.PaleBlue),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            item(key = "search") {
-                SearchBar(state.queryInput, state.appliedQuery, onQueryChange, onSearch, onClearSearch)
-            }
-            item(key = "categories") { CategoryRow(state.category, onCategorySelected) }
-            item(key = "header") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (state.appliedQuery.isBlank()) "최신 경제 뉴스" else "‘${state.appliedQuery}’ 검색 결과",
-                        color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    if (state.isSampleNews) SampleBadge()
-                    TextButton(onClick = onRefresh, enabled = !state.loading) { Text("새로고침", color = FinPopColors.Blue, fontSize = 13.sp) }
+        var refreshing by remember { mutableStateOf(false) }
+        LaunchedEffect(refreshing, state.loading, state.marketLoading) {
+            if (refreshing && !state.loading && !state.marketLoading) refreshing = false
+        }
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = {
+                if (!refreshing && !state.loading && !state.marketLoading) {
+                    refreshing = true
+                    onRefresh()
                 }
-            }
-
-            when {
-                state.loading -> item(key = "loading") { CenterBox { CircularProgressIndicator(Modifier.size(28.dp), color = FinPopColors.Blue) } }
-                state.newsError != null -> item(key = "error") { InlineError(state.newsError, onRetryNews) }
-                state.articles.isEmpty() -> item(key = "empty") {
-                    CenterBox {
+            },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().background(FinPopColors.PaleBlue),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                item(key = "search") {
+                    SearchBar(state.queryInput, state.appliedQuery, onQueryChange, onSearch, onClearSearch)
+                }
+                item(key = "categories") { CategoryRow(state.category, onCategorySelected) }
+                item(key = "header") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            if (state.appliedQuery.isBlank()) "표시할 기사가 없어요." else "검색 결과가 없어요.\n다른 검색어로 찾아보세요.",
-                            color = Muted, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            if (state.appliedQuery.isBlank()) "최신 경제 뉴스" else "‘${state.appliedQuery}’ 검색 결과",
+                            color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
+                        if (state.isSampleNews) SampleBadge()
                     }
                 }
-                else -> item(key = "news") {
-                    androidx.compose.runtime.key(state.category, state.appliedQuery) {
-                        val pages = remember(state.articles, featured) {
-                            visibleNews(state.articles, featured, state.articles.size).chunked(NEWS_BATCH)
+
+                when {
+                    state.loading -> item(key = "loading") { CenterBox { CircularProgressIndicator(Modifier.size(28.dp), color = FinPopColors.Blue) } }
+                    state.newsError != null -> item(key = "error") { InlineError(state.newsError, onRetryNews) }
+                    state.articles.isEmpty() -> item(key = "empty") {
+                        CenterBox {
+                            Text(
+                                if (state.appliedQuery.isBlank()) "표시할 기사가 없어요." else "검색 결과가 없어요.\n다른 검색어로 찾아보세요.",
+                                color = Muted, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            )
                         }
-                        val pager = rememberPagerState { pages.size }
-                        val scope = rememberCoroutineScope()
-                        val current = pager.currentPage.coerceAtMost(pages.lastIndex)
-                        LaunchedEffect(pager.settledPage, state.page, state.hasNext) {
-                            if (pager.settledPage >= pages.lastIndex - 1 && state.hasNext &&
-                                !state.loadingMore && state.loadMoreError == null) onLoadMore()
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            HorizontalPager(state = pager, pageSpacing = 12.dp,
-                                verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) { page ->
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    pages[page].forEach { article ->
-                                        ArticleCard(article, article == featured, openCounts[article.historyKey()] ?: 0) {
-                                            onOpenArticle(article)
+                    }
+                    else -> item(key = "news") {
+                        androidx.compose.runtime.key(state.category, state.appliedQuery) {
+                            val pages = remember(state.articles, featured) {
+                                visibleNews(state.articles, featured, state.articles.size).chunked(NEWS_BATCH)
+                            }
+                            val pager = rememberPagerState { pages.size }
+                            val scope = rememberCoroutineScope()
+                            val current = pager.currentPage.coerceAtMost(pages.lastIndex)
+                            LaunchedEffect(pager.settledPage, state.page, state.hasNext) {
+                                if (pager.settledPage >= pages.lastIndex - 1 && state.hasNext &&
+                                    !state.loadingMore && state.loadMoreError == null) onLoadMore()
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                HorizontalPager(state = pager, pageSpacing = 12.dp,
+                                    verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) { page ->
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        pages[page].forEach { article ->
+                                            ArticleCard(article, article == featured, openCounts[article.historyKey()] ?: 0) {
+                                                onOpenArticle(article)
+                                            }
                                         }
                                     }
                                 }
-                            }
-                            if (pages.size > 1) {
-                                Row(Modifier.fillMaxWidth().background(FinPopColors.LightBlue, RoundedCornerShape(5.dp)),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    TextButton(enabled = current > 0, onClick = {
-                                        scope.launch { pager.animateScrollToPage(current - 1) }
-                                    }) { Text("‹  이전") }
-                                    Text("${current + 1} / ${pages.size}", color = FinPopColors.DeepBlue,
-                                        fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    val last = current == pages.lastIndex
-                                    TextButton(enabled = !last || !state.hasNext, onClick = {
-                                        scope.launch { pager.animateScrollToPage(if (last) 0 else current + 1) }
-                                    }) { Text(if (last && !state.hasNext) "처음으로" else "다음  ›") }
+                                if (pages.size > 1) {
+                                    Row(Modifier.fillMaxWidth().background(FinPopColors.LightBlue, RoundedCornerShape(5.dp)),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(enabled = current > 0, onClick = {
+                                            scope.launch { pager.animateScrollToPage(current - 1) }
+                                        }) { Text("‹  이전") }
+                                        Text("${current + 1} / ${pages.size}", color = FinPopColors.DeepBlue,
+                                            fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                        val last = current == pages.lastIndex
+                                        TextButton(enabled = !last || !state.hasNext, onClick = {
+                                            scope.launch { pager.animateScrollToPage(if (last) 0 else current + 1) }
+                                        }) { Text(if (last && !state.hasNext) "처음으로" else "다음  ›") }
+                                    }
                                 }
+                                if (state.loadingMore) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).size(22.dp))
+                                state.loadMoreError?.let { InlineError(it, onLoadMore) }
                             }
-                            if (state.loadingMore) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally).size(22.dp))
-                            state.loadMoreError?.let { InlineError(it, onLoadMore) }
                         }
                     }
                 }
-            }
 
-            item(key = "market") {
-                MarketSection(state.indicators, state.marketLoading, state.marketError, state.isSampleMarket, onRetryMarket)
+                item(key = "market") {
+                    MarketSection(state.indicators, state.marketLoading, state.marketError, state.isSampleMarket, onRetryMarket)
+                }
             }
         }
         bottomBar()
